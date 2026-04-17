@@ -1,0 +1,480 @@
+{% extends 'base.html' %}
+
+{% block title %} Bodegas {% endblock %}
+
+{% block content %}
+<section class="admin-module-wrap py-4">
+<div class="container-fluid">
+	<div class="admin-module-hero mb-4">
+		<div>
+			<p class="admin-module-overline mb-2">Operacion de bodega</p>
+			<h1 class="mb-1">Stock por bodega</h1>
+			<p class="mb-0">Visualiza stock completo y ejecuta transferencias entre bodegas.</p>
+		</div>
+	</div>
+
+	<div class="card mt-3 border-0 shadow-sm admin-module-filter-card">
+		<div class="card-body">
+			<p class="text-muted small mb-2">Vista inicial: <strong>Solo con stock</strong>. Puedes cambiar a Completo si necesitas revisar quiebres por bodega.</p>
+			<form method="get" class="row g-2 align-items-end">
+				<div class="col-md-3">
+					<label class="form-label" for="filtroBodega">Bodega</label>
+					<select class="form-select" id="filtroBodega" name="filtro_bodega_id">
+						<option value="">Todas</option>
+						{% for bodega in bodegas %}
+						<option value="{{ bodega.id }}" {% if filtro_bodega_id == bodega.id|stringformat:'s' %}selected{% endif %}>{{ bodega.nombre }}</option>
+						{% endfor %}
+					</select>
+				</div>
+				<div class="col-md-4">
+					<label class="form-label" for="filtroQ">Buscar producto</label>
+					<input type="text" class="form-control" id="filtroQ" name="filtro_q" placeholder="SKU, nombre o categoria" value="{{ filtro_q }}">
+				</div>
+				<div class="col-md-3">
+					<label class="form-label" for="filtroStock">Stock</label>
+					<select class="form-select" id="filtroStock" name="filtro_stock">
+						<option value="all" {% if filtro_stock == 'all' %}selected{% endif %}>Completo</option>
+						<option value="positive" {% if filtro_stock == 'positive' %}selected{% endif %}>Solo con stock</option>
+						<option value="low" {% if filtro_stock == 'low' %}selected{% endif %}>Stock bajo (<=5)</option>
+						<option value="zero" {% if filtro_stock == 'zero' %}selected{% endif %}>Sin stock</option>
+					</select>
+				</div>
+				<div class="col-md-2 d-grid">
+					<button type="submit" class="btn btn-outline-primary">Aplicar</button>
+				</div>
+			</form>
+		</div>
+	</div>
+
+	<div class="card border-0 shadow-sm admin-module-panel mt-4">
+		<div class="card-header d-flex justify-content-between align-items-center">
+			<span>Detalle de stock</span>
+			<div class="d-flex align-items-center gap-2">
+				<span class="badge text-bg-light">{{ total_filas }} filas</span>
+				{% if can_register_new_product %}
+				<button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#modalRegistrarProductoNuevo">
+					Nuevo producto + ingreso
+				</button>
+				{% endif %}
+				{% if can_register_entry %}
+				<button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#modalIngresarStock">
+					Ingresar producto
+				</button>
+				{% endif %}
+			</div>
+		</div>
+		<div class="card-body p-0">
+			<div class="table-responsive">
+				<table class="table table-striped mb-0">
+					<thead>
+						<tr>
+							<th>SKU</th>
+							<th>Producto</th>
+							<th>Categoria</th>
+							<th>Unidad</th>
+							<th>Bodega</th>
+							<th>Stock</th>
+							<th class="text-end">Acciones</th>
+						</tr>
+					</thead>
+					<tbody>
+						{% for fila in filas %}
+						<tr>
+							<td>{{ fila.producto.sku }}</td>
+							<td>{{ fila.producto.nombre }}</td>
+							<td>{{ fila.producto.categoria.nombre }}</td>
+							<td>{{ fila.producto.unidad_medida.abreviatura }}</td>
+							<td>{{ fila.bodega.nombre }}</td>
+							<td>
+								{% if fila.sin_stock %}
+								<span class="badge text-bg-danger">0</span>
+								{% elif fila.stock_bajo %}
+								<span class="badge text-bg-warning">{{ fila.stock }}</span>
+								{% else %}
+								<span class="badge text-bg-success">{{ fila.stock }}</span>
+								{% endif %}
+							</td>
+							<td class="text-end">
+								{% if can_transfer_stock and fila.stock > 0 %}
+								<button
+									type="button"
+									class="btn btn-sm btn-outline-primary btn-transferir-stock"
+									data-producto-id="{{ fila.producto.id }}"
+									data-producto-nombre="{{ fila.producto.nombre }}"
+									data-bodega-origen-id="{{ fila.bodega.id }}"
+									data-bodega-origen-nombre="{{ fila.bodega.nombre }}"
+									data-stock="{{ fila.stock }}"
+								>
+									Transferir
+								</button>
+								{% else %}
+								<span class="text-muted">-</span>
+								{% endif %}
+							</td>
+						</tr>
+						{% empty %}
+						<tr>
+							<td colspan="7" class="text-center">No hay filas para los filtros seleccionados.</td>
+						</tr>
+						{% endfor %}
+					</tbody>
+				</table>
+			</div>
+		</div>
+	</div>
+
+	<div class="card border-0 shadow-sm admin-module-panel mt-4">
+		<div class="card-header">Movimientos recientes</div>
+		<div class="card-body p-0">
+			<div class="table-responsive">
+				<table class="table table-striped mb-0">
+					<thead>
+						<tr>
+							<th>Fecha</th>
+							<th>Tipo</th>
+							<th>Producto</th>
+							<th>Cantidad</th>
+							<th>Origen</th>
+							<th>Destino</th>
+							<th>Registrado por</th>
+						</tr>
+					</thead>
+					<tbody>
+						{% for mov in movimientos_recientes %}
+						<tr>
+							<td>{{ mov.fecha|date:'d/m/Y H:i' }}</td>
+							<td>{{ mov.tipo }}</td>
+							<td>{{ mov.producto }}</td>
+							<td>{{ mov.cantidad }}</td>
+							<td>{{ mov.origen }}</td>
+							<td>{{ mov.destino }}</td>
+							<td>{{ mov.usuario }}</td>
+						</tr>
+						{% empty %}
+						<tr>
+							<td colspan="7" class="text-center">Aun no hay movimientos para mostrar.</td>
+						</tr>
+						{% endfor %}
+					</tbody>
+				</table>
+			</div>
+		</div>
+	</div>
+</div>
+</section>
+
+<div class="modal fade" id="modalTransferirStock" tabindex="-1" aria-hidden="true">
+	<div class="modal-dialog">
+		<div class="modal-content">
+			<div class="modal-header">
+				<h5 class="modal-title">Transferir stock</h5>
+				<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+			</div>
+			<form method="post">
+				{% csrf_token %}
+				<input type="hidden" name="action" value="transferir_stock">
+				<input type="hidden" name="producto_id" id="transferProductoId">
+				<input type="hidden" name="origen_id" id="transferOrigenId">
+				<div class="modal-body">
+					{% if bypass_operativo %}
+					<div class="mb-2">
+						<label class="form-label" for="transferBypassBodeguero">Bodeguero (bypass)</label>
+						<select class="form-select" id="transferBypassBodeguero" name="bypass_bodeguero_id" required>
+							<option value="">Seleccione bodeguero</option>
+							{% for bodeguero in bodegueros_disponibles %}
+							<option value="{{ bodeguero.id }}">{{ bodeguero.nombre }}</option>
+							{% endfor %}
+						</select>
+					</div>
+					{% endif %}
+					<div class="mb-2">
+						<label class="form-label">Producto</label>
+						<input type="text" class="form-control" id="transferProductoLabel" readonly>
+					</div>
+					<div class="mb-2">
+						<label class="form-label">Bodega origen</label>
+						<input type="text" class="form-control" id="transferOrigenLabel" readonly>
+					</div>
+					<div class="mb-2">
+						<label class="form-label">Stock disponible</label>
+						<input type="text" class="form-control" id="transferStockLabel" readonly>
+					</div>
+					<div class="mb-2">
+						<label class="form-label" for="transferDestinoId">Bodega destino</label>
+						<select class="form-select" id="transferDestinoId" name="destino_id" required>
+							<option value="">Seleccione bodega destino</option>
+							{% for bodega in bodegas %}
+							<option value="{{ bodega.id }}">{{ bodega.nombre }}</option>
+							{% endfor %}
+						</select>
+					</div>
+					<div class="mb-2">
+						<label class="form-label" for="transferCantidad">Cantidad</label>
+						<input type="number" class="form-control" id="transferCantidad" name="cantidad" min="1" required>
+					</div>
+					<div class="mb-0">
+						<label class="form-label" for="transferObservaciones">Observaciones</label>
+						<textarea class="form-control" id="transferObservaciones" name="observaciones" rows="2"></textarea>
+					</div>
+				</div>
+				<div class="modal-footer">
+					<button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancelar</button>
+					<button type="submit" class="btn btn-primary">Confirmar transferencia</button>
+				</div>
+			</form>
+		</div>
+	</div>
+</div>
+
+<div class="modal fade" id="modalRegistrarProductoNuevo" tabindex="-1" aria-hidden="true">
+	<div class="modal-dialog">
+		<div class="modal-content">
+			<div class="modal-header">
+				<h5 class="modal-title">Registrar nuevo producto e ingreso</h5>
+				<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+			</div>
+			<form method="post">
+				{% csrf_token %}
+				<input type="hidden" name="action" value="registrar_producto_nuevo">
+				<div class="modal-body">
+					{% if bypass_operativo %}
+					<div class="mb-2">
+						<label class="form-label" for="nuevoProductoBypassBodeguero">Bodeguero (bypass)</label>
+						<select class="form-select" id="nuevoProductoBypassBodeguero" name="bypass_bodeguero_id" required>
+							<option value="">Seleccione bodeguero</option>
+							{% for bodeguero in bodegueros_disponibles %}
+							<option value="{{ bodeguero.id }}">{{ bodeguero.nombre }}</option>
+							{% endfor %}
+						</select>
+					</div>
+					{% endif %}
+					<div class="row g-2">
+						<div class="col-md-6">
+							<label class="form-label" for="nuevoProductoSku">SKU</label>
+							<input type="text" class="form-control" id="nuevoProductoSku" name="sku" maxlength="20" required>
+						</div>
+						<div class="col-md-6">
+							<label class="form-label" for="nuevoProductoNombre">Nombre</label>
+							<input type="text" class="form-control" id="nuevoProductoNombre" name="nombre" maxlength="100" required>
+						</div>
+					</div>
+					<div class="row g-2 mt-1">
+						<div class="col-md-6">
+							<label class="form-label" for="nuevoProductoCategoria">Categoria</label>
+							<select class="form-select" id="nuevoProductoCategoria" name="categoria_id" required>
+								<option value="">Seleccione categoria</option>
+								{% for categoria in categorias %}
+								<option value="{{ categoria.id }}">{{ categoria.nombre }}</option>
+								{% endfor %}
+							</select>
+						</div>
+						<div class="col-md-6">
+							<label class="form-label" for="nuevoProductoUnidad">Unidad</label>
+							<select class="form-select" id="nuevoProductoUnidad" name="unidad_medida_id" required>
+								<option value="">Seleccione unidad</option>
+								{% for unidad in unidades_medida %}
+								<option value="{{ unidad.id }}">{{ unidad.nombre }} ({{ unidad.abreviatura }})</option>
+								{% endfor %}
+							</select>
+						</div>
+					</div>
+					<div class="row g-2 mt-1">
+						<div class="col-md-6">
+							<label class="form-label" for="nuevoProductoCosto">Costo unitario</label>
+							<input type="number" class="form-control" id="nuevoProductoCosto" name="costo_unitario" min="0" required>
+						</div>
+						<div class="col-md-6">
+							<label class="form-label" for="nuevoProductoPrecio">Precio referencia</label>
+							<input type="number" class="form-control" id="nuevoProductoPrecio" name="precio_ref" min="0" required>
+						</div>
+					</div>
+					<div class="row g-2 mt-1">
+						<div class="col-md-6">
+							<label class="form-label" for="nuevoProductoProveedor">Proveedor</label>
+							<select class="form-select" id="nuevoProductoProveedor" name="proveedor_id" required>
+								<option value="">Seleccione proveedor</option>
+								{% for proveedor in proveedores %}
+								<option value="{{ proveedor.id }}">{{ proveedor.nombre }}</option>
+								{% endfor %}
+							</select>
+						</div>
+						<div class="col-md-6">
+							<label class="form-label" for="nuevoProductoBodega">Bodega destino</label>
+							<select class="form-select" id="nuevoProductoBodega" name="bodega_id" required>
+								<option value="">Seleccione bodega</option>
+								{% for bodega in bodegas %}
+								<option value="{{ bodega.id }}">{{ bodega.nombre }}</option>
+								{% endfor %}
+							</select>
+						</div>
+					</div>
+					<div class="row g-2 mt-1">
+						<div class="col-md-6">
+							<label class="form-label" for="nuevoProductoCantidad">Cantidad inicial</label>
+							<input type="number" class="form-control" id="nuevoProductoCantidad" name="cantidad" min="1" required>
+						</div>
+						<div class="col-md-6">
+							<label class="form-label" for="nuevoProductoTipoDocumento">Tipo documento</label>
+							<select class="form-select" id="nuevoProductoTipoDocumento" name="tipo_documento" required>
+								<option value="">Seleccione tipo</option>
+								{% for tipo_documento in entry_document_types %}
+								<option value="{{ tipo_documento }}">{{ tipo_documento }}</option>
+								{% endfor %}
+							</select>
+						</div>
+					</div>
+					<div class="mt-2">
+						<label class="form-label" for="nuevoProductoNumeroDocumento">Numero documento</label>
+						<input type="text" class="form-control" id="nuevoProductoNumeroDocumento" name="numero_documento" maxlength="50" required>
+					</div>
+					<div class="mt-2">
+						<label class="form-label" for="nuevoProductoObservaciones">Observaciones</label>
+						<textarea class="form-control" id="nuevoProductoObservaciones" name="observaciones" rows="2"></textarea>
+					</div>
+				</div>
+				<div class="modal-footer">
+					<button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancelar</button>
+					<button type="submit" class="btn btn-primary">Registrar producto</button>
+				</div>
+			</form>
+		</div>
+	</div>
+</div>
+
+<div class="modal fade" id="modalIngresarStock" tabindex="-1" aria-hidden="true">
+	<div class="modal-dialog">
+		<div class="modal-content">
+			<div class="modal-header">
+				<h5 class="modal-title">Registrar ingreso de producto</h5>
+				<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+			</div>
+			<form method="post">
+				{% csrf_token %}
+				<input type="hidden" name="action" value="ingresar_stock">
+				<div class="modal-body">
+					{% if bypass_operativo %}
+					<div class="mb-2">
+						<label class="form-label" for="ingresoBypassBodeguero">Bodeguero (bypass)</label>
+						<select class="form-select" id="ingresoBypassBodeguero" name="bypass_bodeguero_id" required>
+							<option value="">Seleccione bodeguero</option>
+							{% for bodeguero in bodegueros_disponibles %}
+							<option value="{{ bodeguero.id }}">{{ bodeguero.nombre }}</option>
+							{% endfor %}
+						</select>
+					</div>
+					{% endif %}
+					<div class="mb-2">
+						<label class="form-label" for="ingresoProveedor">Proveedor</label>
+						<select class="form-select" id="ingresoProveedor" name="proveedor_id" required>
+							<option value="">Seleccione proveedor</option>
+							{% for proveedor in proveedores %}
+							<option value="{{ proveedor.id }}">{{ proveedor.nombre }}</option>
+							{% endfor %}
+						</select>
+					</div>
+					<div class="mb-2">
+						<label class="form-label" for="ingresoBodega">Bodega destino</label>
+						<select class="form-select" id="ingresoBodega" name="bodega_id" required>
+							<option value="">Seleccione bodega</option>
+							{% for bodega in bodegas %}
+							<option value="{{ bodega.id }}">{{ bodega.nombre }}</option>
+							{% endfor %}
+						</select>
+					</div>
+					<div class="mb-2">
+						<label class="form-label" for="ingresoProducto">Producto</label>
+						<select class="form-select" id="ingresoProducto" name="producto_id" required>
+							<option value="">Seleccione producto</option>
+							{% for producto in productos %}
+							<option value="{{ producto.id }}">{{ producto.sku }} - {{ producto.nombre }}</option>
+							{% endfor %}
+						</select>
+					</div>
+					<div class="row g-2">
+						<div class="col-md-6">
+							<label class="form-label" for="ingresoCantidad">Cantidad</label>
+							<input type="number" class="form-control" id="ingresoCantidad" name="cantidad" min="1" required>
+						</div>
+						<div class="col-md-6">
+							<label class="form-label" for="ingresoCosto">Costo unitario</label>
+							<input type="number" class="form-control" id="ingresoCosto" name="costo_unitario" min="0" required>
+						</div>
+					</div>
+					<div class="row g-2 mt-1">
+						<div class="col-md-6">
+							<label class="form-label" for="ingresoTipoDocumento">Tipo documento</label>
+							<select class="form-select" id="ingresoTipoDocumento" name="tipo_documento" required>
+								<option value="">Seleccione tipo</option>
+								{% for tipo_documento in entry_document_types %}
+								<option value="{{ tipo_documento }}">{{ tipo_documento }}</option>
+								{% endfor %}
+							</select>
+						</div>
+						<div class="col-md-6">
+							<label class="form-label" for="ingresoNumeroDocumento">Numero documento</label>
+							<input type="text" class="form-control" id="ingresoNumeroDocumento" name="numero_documento" maxlength="50" required>
+						</div>
+					</div>
+					<div class="mt-2">
+						<label class="form-label" for="ingresoObservaciones">Observaciones</label>
+						<textarea class="form-control" id="ingresoObservaciones" name="observaciones" rows="2"></textarea>
+					</div>
+				</div>
+				<div class="modal-footer">
+					<button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancelar</button>
+					<button type="submit" class="btn btn-primary">Registrar ingreso</button>
+				</div>
+			</form>
+		</div>
+	</div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+	const modalElement = document.getElementById('modalTransferirStock');
+	if (!modalElement || !window.bootstrap) {
+		return;
+	}
+
+	const modal = bootstrap.Modal.getOrCreateInstance(modalElement);
+	const productoIdInput = document.getElementById('transferProductoId');
+	const origenIdInput = document.getElementById('transferOrigenId');
+	const productoLabel = document.getElementById('transferProductoLabel');
+	const origenLabel = document.getElementById('transferOrigenLabel');
+	const stockLabel = document.getElementById('transferStockLabel');
+	const destinoSelect = document.getElementById('transferDestinoId');
+	const cantidadInput = document.getElementById('transferCantidad');
+
+	Array.from(document.querySelectorAll('.btn-transferir-stock')).forEach(function(button) {
+		button.addEventListener('click', function() {
+			const productoId = button.getAttribute('data-producto-id') || '';
+			const productoNombre = button.getAttribute('data-producto-nombre') || '';
+			const bodegaOrigenId = button.getAttribute('data-bodega-origen-id') || '';
+			const bodegaOrigenNombre = button.getAttribute('data-bodega-origen-nombre') || '';
+			const stock = button.getAttribute('data-stock') || '0';
+
+			productoIdInput.value = productoId;
+			origenIdInput.value = bodegaOrigenId;
+			productoLabel.value = productoNombre;
+			origenLabel.value = bodegaOrigenNombre;
+			stockLabel.value = stock;
+			destinoSelect.value = '';
+			cantidadInput.value = '';
+			cantidadInput.setAttribute('max', stock);
+
+			Array.from(destinoSelect.options).forEach(function(option, idx) {
+				if (idx === 0) {
+					option.hidden = false;
+					return;
+				}
+				option.hidden = option.value === bodegaOrigenId;
+			});
+
+			modal.show();
+		});
+	});
+});
+</script>
+{% endblock %}

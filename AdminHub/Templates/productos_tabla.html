@@ -1,0 +1,69 @@
+{% for fila in filas %}
+<tr class="{% if fila.disabled %}table-secondary text-muted{% endif %}">
+    {% if edit_id == fila.producto.id %}
+    <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="edit_producto">
+        <input type="hidden" name="producto_id" value="{{ fila.producto.id }}">
+        <td><input type="text" name="sku" class="form-control" value="{{ fila.producto.sku }}" required></td>
+        <td><input type="text" name="nombre" class="form-control" value="{{ fila.producto.nombre }}" required></td>
+        <td>
+            <select name="categoria" class="form-control" required>
+                {% for categoria in categorias %}
+                    <option value="{{ categoria.id }}" {% if categoria.id == fila.producto.categoria.id %}selected{% endif %}>{{ categoria.nombre }}</option>
+                {% endfor %}
+            </select>
+        </td>
+        <td>
+            <select name="unidad_medida" class="form-control" required>
+                {% for unidad in unidades %}
+                    <option value="{{ unidad.id }}" {% if unidad.id == fila.producto.unidad_medida.id %}selected{% endif %}>{{ unidad.abreviatura }}</option>
+                {% endfor %}
+            </select>
+        </td>
+        <td>{{ fila.bodega.nombre }}</td>
+        <td>{{ fila.stock }}</td>
+        <td><button type="submit" class="btn btn-primary btn-sm">Guardar</button></td>
+    </form>
+    {% else %}
+    <td>{{ fila.producto.sku }}</td>
+    <td>{{ fila.producto.nombre }}</td>
+    <td>{{ fila.producto.categoria.nombre }}</td>
+    <td>{{ fila.producto.unidad_medida.abreviatura }}</td>
+    <td>{{ fila.bodega.nombre|default:'Sin bodega' }}</td>
+    <td>{{ fila.stock }}</td>
+    <td>
+        {% if fila.disabled %}
+        <button class="btn btn-secondary btn-sm" disabled>Inactivo (sin stock)</button>
+        {% else %}
+        <button 
+            class="btn btn-warning btn-sm btn-editar-producto"
+            data-bs-toggle="modal"
+            data-bs-target="#modalEditarProducto"
+            data-producto-id="{{ fila.producto.id }}"
+            data-producto-sku="{{ fila.producto.sku }}"
+            data-producto-nombre="{{ fila.producto.nombre }}"
+            data-producto-categoria="{{ fila.producto.categoria.id }}"
+            data-producto-unidad="{{ fila.producto.unidad_medida.id }}"
+            data-producto-costo="{{ fila.producto.costo_ref|default_if_none:'0'|stringformat:'s' }}"
+            data-producto-precio="{{ fila.producto.precio_ref|default_if_none:'0'|stringformat:'s' }}"
+            data-producto-activo="{{ fila.producto.activo }}"
+            data-producto-stock="{{ fila.stock }}"
+            data-bodega-id="{{ fila.bodega.id }}"
+        >Editar</button>
+        <button 
+            class="btn btn-danger btn-sm btn-eliminar-producto"
+            data-bs-toggle="modal"
+            data-bs-target="#modalEliminarProducto"
+            data-producto-id="{{ fila.producto.id }}"
+            data-bodega-id="{{ fila.bodega.id }}"
+            data-producto-sku="{{ fila.producto.sku }}"
+            data-producto-nombre="{{ fila.producto.nombre }}"
+            data-bodega-nombre="{{ fila.bodega.nombre }}"
+            data-producto-stock="{{ fila.stock }}"
+        >Eliminar</button>
+        {% endif %}
+    </td>
+    {% endif %}
+</tr>
+{% endfor %}

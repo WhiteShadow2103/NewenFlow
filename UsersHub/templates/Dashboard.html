@@ -1,0 +1,264 @@
+{% extends 'base.html' %}
+
+{% block title %} Dashboard {% endblock %}
+
+{% block content %}
+<section class="admin-module-wrap py-4">
+<div class="container-fluid">
+	<div class="admin-module-hero mb-4">
+		<div>
+			<p class="admin-module-overline mb-2">Panel operativo</p>
+			<h1 class="mb-1">Dashboard UsersHub</h1>
+			<p class="mb-0">Resumen diario de ventas, pedidos, ingresos y alertas de bodega.</p>
+		</div>
+		<div class="dashboard-range-chip mt-3 mt-md-0">
+			<span>Periodo activo</span>
+			<strong>{{ dashboard_filters.fecha_desde }} a {{ dashboard_filters.fecha_hasta }}</strong>
+		</div>
+	</div>
+
+	<div class="card border-0 shadow-sm mb-4 dashboard-filter-card">
+		<div class="card-body">
+			<form method="get" class="row g-3 align-items-end">
+				<div class="col-md-3">
+					<label class="form-label" for="dashboardFechaDesde">Desde</label>
+					<input type="date" class="form-control" id="dashboardFechaDesde" name="fecha_desde" value="{{ dashboard_filters.fecha_desde }}">
+				</div>
+				<div class="col-md-3">
+					<label class="form-label" for="dashboardFechaHasta">Hasta</label>
+					<input type="date" class="form-control" id="dashboardFechaHasta" name="fecha_hasta" value="{{ dashboard_filters.fecha_hasta }}">
+				</div>
+				<div class="col-md-4">
+					<label class="form-label" for="dashboardBodega">Bodega</label>
+					<select class="form-select" id="dashboardBodega" name="bodega_id">
+						<option value="">Todas</option>
+						{% for bodega in bodegas %}
+						<option value="{{ bodega.id }}" {% if dashboard_filters.bodega_id == bodega.id|stringformat:'s' %}selected{% endif %}>{{ bodega.nombre }}</option>
+						{% endfor %}
+					</select>
+				</div>
+				<div class="col-md-2 d-grid">
+					<button type="submit" class="btn btn-primary">Aplicar</button>
+				</div>
+			</form>
+		</div>
+	</div>
+
+	<div class="row g-3 mb-4">
+		<div class="col-12 col-md-6 col-xl-3">
+			<div class="card h-100 border-0 shadow-sm kpi-card kpi-card-sales">
+				<div class="card-body d-flex flex-column">
+					<h6 class="kpi-label mb-2">Ventas registradas</h6>
+					<h3 class="mb-0 mt-auto">{{ dashboard_kpis.ventas_registradas }}</h3>
+				</div>
+			</div>
+		</div>
+		<div class="col-12 col-md-6 col-xl-3">
+			<div class="card h-100 border-0 shadow-sm kpi-card kpi-card-units">
+				<div class="card-body d-flex flex-column">
+					<h6 class="kpi-label mb-2">Pedidos pendientes</h6>
+					<h3 class="mb-0 mt-auto">{{ dashboard_kpis.pedidos_pendientes }}</h3>
+				</div>
+			</div>
+		</div>
+		<div class="col-12 col-md-6 col-xl-3">
+			<div class="card h-100 border-0 shadow-sm kpi-card kpi-card-revenue">
+				<div class="card-body d-flex flex-column">
+					<h6 class="kpi-label mb-2">Ingresos registrados</h6>
+					<h3 class="mb-0 mt-auto">{{ dashboard_kpis.ingresos_registrados }}</h3>
+				</div>
+			</div>
+		</div>
+		<div class="col-12 col-md-6 col-xl-3">
+			<div class="card h-100 border-0 shadow-sm kpi-card kpi-card-ticket">
+				<div class="card-body d-flex flex-column">
+					<h6 class="kpi-label mb-2">Monto vendido</h6>
+					<h3 class="mb-0 mt-auto">$ {{ dashboard_kpis.monto_vendido }}</h3>
+				</div>
+			</div>
+		</div>
+	</div>
+
+	<div class="row g-4 mb-4">
+		<div class="col-12">
+			<div class="card border-0 shadow-sm dashboard-panel">
+				<div class="card-body">
+					<h5 class="card-title mb-3">Ventas por dia</h5>
+					<div class="dashboard-chart-wrap dashboard-chart-wrap-lg">
+						<canvas id="userChartVentasDia"></canvas>
+					</div>
+				</div>
+			</div>
+		</div>
+		<div class="col-12 col-lg-6">
+			<div class="card border-0 shadow-sm h-100 dashboard-panel">
+				<div class="card-body">
+					<h5 class="card-title mb-3">Pedidos por estado</h5>
+					<div class="dashboard-chart-wrap">
+						<canvas id="userChartPedidosEstado"></canvas>
+					</div>
+				</div>
+			</div>
+		</div>
+		<div class="col-12 col-lg-6">
+			<div class="card border-0 shadow-sm h-100 dashboard-panel">
+				<div class="card-body">
+					<h5 class="card-title mb-3">Unidades por tipo de movimiento</h5>
+					<div class="dashboard-chart-wrap">
+						<canvas id="userChartMovimientosTipo"></canvas>
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+
+	<div class="row g-4">
+		<div class="col-12 col-lg-6">
+			<div class="card border-0 shadow-sm admin-module-panel h-100">
+				<div class="card-header d-flex justify-content-between align-items-center">
+					<span>Alertas de stock</span>
+					<span class="badge text-bg-light">{{ dashboard_kpis.alertas_stock }}</span>
+				</div>
+				<div class="card-body p-0">
+					<div class="table-responsive">
+						<table class="table table-striped mb-0">
+							<thead>
+								<tr>
+									<th>Producto</th>
+									<th>Bodega</th>
+									<th>Stock</th>
+									<th>Estado</th>
+								</tr>
+							</thead>
+							<tbody>
+								{% for alerta in alertas_stock %}
+								<tr>
+									<td>{{ alerta.producto.nombre }}</td>
+									<td>{{ alerta.bodega.nombre }}</td>
+									<td>{{ alerta.cantidad }}</td>
+									<td>
+										{% if alerta.estado == 'Sin stock' %}
+										<span class="badge text-bg-danger">Sin stock</span>
+										{% else %}
+										<span class="badge text-bg-warning">Stock bajo</span>
+										{% endif %}
+									</td>
+								</tr>
+								{% empty %}
+								<tr>
+									<td colspan="4" class="text-center">No hay alertas de stock para este periodo/filtro.</td>
+								</tr>
+								{% endfor %}
+							</tbody>
+						</table>
+					</div>
+				</div>
+			</div>
+		</div>
+		<div class="col-12 col-lg-6">
+			<div class="card border-0 shadow-sm admin-module-panel h-100">
+				<div class="card-header">Movimientos recientes</div>
+				<div class="card-body p-0">
+					<div class="table-responsive">
+						<table class="table table-striped mb-0">
+							<thead>
+								<tr>
+									<th>Fecha</th>
+									<th>Tipo</th>
+									<th>Origen</th>
+									<th>Destino</th>
+								</tr>
+							</thead>
+							<tbody>
+								{% for mov in movimientos_recientes %}
+								<tr>
+									<td>{{ mov.fecha|date:'d/m/Y H:i' }}</td>
+									<td>{{ mov.tipo }}</td>
+									<td>{{ mov.origen }}</td>
+									<td>{{ mov.destino }}</td>
+								</tr>
+								{% empty %}
+								<tr>
+									<td colspan="4" class="text-center">Sin movimientos para mostrar.</td>
+								</tr>
+								{% endfor %}
+							</tbody>
+						</table>
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+</div>
+</section>
+
+{{ chart_payload|json_script:"userDashboardPayload" }}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+	const payloadElement = document.getElementById('userDashboardPayload');
+	if (!payloadElement || !window.Chart) {
+		return;
+	}
+
+	const payload = JSON.parse(payloadElement.textContent || '{}');
+	const ventasPorDia = payload.ventas_por_dia || { labels: [], values: [] };
+	const pedidosPorEstado = payload.pedidos_por_estado || { labels: [], values: [] };
+	const movimientosPorTipo = payload.movimientos_por_tipo || { labels: [], values: [] };
+
+	new Chart(document.getElementById('userChartVentasDia'), {
+		type: 'line',
+		data: {
+			labels: ventasPorDia.labels,
+			datasets: [{
+				label: 'Monto diario',
+				data: ventasPorDia.values,
+				borderColor: '#0058a3',
+				backgroundColor: 'rgba(0, 88, 163, 0.14)',
+				fill: true,
+				tension: 0.25,
+				pointRadius: 3,
+			}],
+		},
+		options: {
+			responsive: true,
+			maintainAspectRatio: false,
+		},
+	});
+
+	new Chart(document.getElementById('userChartPedidosEstado'), {
+		type: 'doughnut',
+		data: {
+			labels: pedidosPorEstado.labels,
+			datasets: [{
+				label: 'Pedidos',
+				data: pedidosPorEstado.values,
+				backgroundColor: ['#f4a100', '#0058a3', '#0f9d58', '#d93025'],
+			}],
+		},
+		options: {
+			responsive: true,
+			maintainAspectRatio: false,
+		},
+	});
+
+	new Chart(document.getElementById('userChartMovimientosTipo'), {
+		type: 'bar',
+		data: {
+			labels: movimientosPorTipo.labels,
+			datasets: [{
+				label: 'Unidades',
+				data: movimientosPorTipo.values,
+				backgroundColor: ['#0f9d58', '#0058a3', '#f4a100'],
+			}],
+		},
+		options: {
+			responsive: true,
+			maintainAspectRatio: false,
+		},
+	});
+});
+</script>
+{% endblock %}

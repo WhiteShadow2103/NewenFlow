@@ -1,0 +1,38 @@
+<!-- Modal para confirmar eliminación de producto -->
+<div class="modal fade" id="modalEliminarProducto" tabindex="-1" aria-labelledby="modalEliminarProductoLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="modalEliminarProductoLabel">Eliminar Producto</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <form method="post" id="formEliminarProducto">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="delete_producto">
+        <input type="hidden" name="producto_id" id="deleteProductoId">
+        <input type="hidden" name="bodega_id" id="deleteBodegaId">
+        <input type="hidden" name="confirm_delete" id="deleteConfirmValue">
+        <div class="modal-body">
+          <div class="alert alert-warning" role="alert">
+            Esta acción eliminará solo el stock del producto en la bodega seleccionada.
+          </div>
+          <ul class="mb-3">
+            <li>SKU: <strong id="deleteSkuLabel">-</strong></li>
+            <li>Producto: <strong id="deleteNombreLabel">-</strong></li>
+            <li>Bodega: <strong id="deleteBodegaLabel">-</strong></li>
+            <li>Stock que se eliminará: <strong id="deleteStockLabel">0</strong></li>
+          </ul>
+          <div id="deleteProductoFeedback" class="alert alert-danger d-none" role="alert"></div>
+          <label for="deleteConfirmText" class="form-label">
+            Escribe <strong>ELIMINAR</strong> para confirmar
+          </label>
+          <input type="text" class="form-control" id="deleteConfirmText" name="confirm_text" autocomplete="off" placeholder="ELIMINAR" required>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+          <button type="submit" class="btn btn-danger" id="deleteProductoSubmit" disabled>Eliminar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>

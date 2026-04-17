@@ -1,0 +1,288 @@
+{% extends 'baseAdmin.html' %}
+
+{% block title %} Pedidos {% endblock %}
+
+{% block content %}
+<section class="admin-module-wrap py-4">
+<div class="container-fluid">
+    <div class="admin-module-hero mb-4">
+        <div>
+            <p class="admin-module-overline mb-2">Operacion comercial</p>
+            <h1 class="mb-1">Gestion de pedidos</h1>
+            <p class="mb-0">Revisa pedidos creados desde ventas y administra su estado operativo.</p>
+        </div>
+    </div>
+
+    <div class="card mt-3 border-0 shadow-sm admin-module-filter-card">
+        <div class="card-body">
+            <form method="get" class="row g-2 align-items-end">
+                <div class="col-md-3">
+                    <label for="filtroEstado" class="form-label">Estado</label>
+                    <select class="form-select" id="filtroEstado" name="filtro_estado">
+                        <option value="">Todos</option>
+                        {% for estado in estados_disponibles %}
+                        <option value="{{ estado }}" {% if filtro_estado == estado %}selected{% endif %}>{{ estado }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label for="filtroBodega" class="form-label">Bodega</label>
+                    <select class="form-select" id="filtroBodega" name="filtro_bodega_id">
+                        <option value="">Todas</option>
+                        {% for bodega in bodegas %}
+                        <option value="{{ bodega.id }}" {% if filtro_bodega_id == bodega.id|stringformat:'s' %}selected{% endif %}>{{ bodega.nombre }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label for="filtroQ" class="form-label">Buscar</label>
+                    <input type="text" class="form-control" id="filtroQ" name="filtro_q" value="{{ filtro_q }}" placeholder="ID pedido, cliente o vendedor">
+                </div>
+                <div class="col-md-2 d-grid">
+                    <button type="submit" class="btn btn-outline-primary">Aplicar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="row mt-3 g-3">
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm kpi-card kpi-card-sales">
+                <div class="card-body">
+                    <div class="text-muted">Pedidos listados</div>
+                    <h4 class="mb-0">{{ total_pedidos }}</h4>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm kpi-card kpi-card-units">
+                <div class="card-body">
+                    <div class="text-muted">Unidades totales</div>
+                    <h4 class="mb-0">{{ total_unidades }}</h4>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm kpi-card kpi-card-revenue">
+                <div class="card-body">
+                    <div class="text-muted">Monto total</div>
+                    <h4 class="mb-0">$ {{ total_monto }}</h4>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm admin-module-panel mt-3">
+        <div class="card-header">Pedidos recientes</div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-striped mb-0 align-middle">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Fecha</th>
+                            <th>Cliente</th>
+                            <th>Bodega</th>
+                            <th>Vendedor</th>
+                            <th>Estado</th>
+                            <th>Detalle</th>
+                            <th>Total</th>
+                            <th>Gestion</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in pedidos %}
+                        <tr>
+                            <td>#{{ row.pedido.id }}</td>
+                            <td>{{ row.pedido.fecha|date:'d/m/Y H:i' }}</td>
+                            <td>{{ row.pedido.cliente.nombre }}</td>
+                            <td>{{ row.pedido.bodega_origen.nombre }}</td>
+                            <td>{{ row.pedido.ventas_por.nombre }}</td>
+                            <td>
+                                <span class="badge text-bg-{% if row.pedido.estado == 'Despachado' %}success{% elif row.pedido.estado == 'Anulado' %}danger{% elif row.pedido.estado == 'Confirmado' %}primary{% else %}secondary{% endif %}">
+                                    {{ row.pedido.estado }}
+                                </span>
+                            </td>
+                            <td>
+                                {% for detalle in row.detalles %}
+                                    <div>{{ detalle.detalle.producto.nombre }} x {{ detalle.detalle.cantidad }} ($ {{ detalle.subtotal }})</div>
+                                {% empty %}
+                                    <div class="text-muted">Sin detalle</div>
+                                {% endfor %}
+                            </td>
+                            <td>$ {{ row.subtotal_pedido }}</td>
+                            <td>
+                                <form method="post" class="d-flex gap-2 align-items-start flex-column pedido-state-form" data-current-state="{{ row.pedido.estado }}">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="cambiar_estado">
+                                    <input type="hidden" name="pedido_id" value="{{ row.pedido.id }}">
+                                    <input type="hidden" name="confirm_text" value="">
+                                    <select class="form-select form-select-sm pedido-state-select" name="nuevo_estado" aria-label="Estado pedido {{ row.pedido.id }}">
+                                        {% for estado in row.allowed_states %}
+                                        <option value="{{ estado }}" {% if row.pedido.estado == estado %}selected{% endif %}>{{ estado }}</option>
+                                        {% endfor %}
+                                    </select>
+                                    <button type="submit" class="btn btn-sm btn-outline-primary pedido-state-submit">Guardar</button>
+                                    <small class="pedido-state-hint text-muted"></small>
+                                </form>
+                                {% if row.pedido.estado == 'Despachado' %}
+                                <form method="post" class="mt-2 pedido-admin-revert-form" data-pedido-id="{{ row.pedido.id }}">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="anular_despacho_admin">
+                                    <input type="hidden" name="pedido_id" value="{{ row.pedido.id }}">
+                                    <input type="hidden" name="confirm_text" value="">
+                                    <input type="hidden" name="motivo_admin" value="">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Revertir despacho (admin)</button>
+                                </form>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="9" class="text-center">No hay pedidos para los filtros aplicados.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    function getTransitionKind(fromState, toState) {
+        if (!toState || toState === fromState) {
+            return 'noop';
+        }
+        if (toState === 'Anulado') {
+            return 'critical';
+        }
+        if (toState === 'Despachado') {
+            return 'success';
+        }
+        return 'normal';
+    }
+
+    function applyTransitionUI(form) {
+        const stateSelect = form.querySelector('.pedido-state-select');
+        const submitBtn = form.querySelector('.pedido-state-submit');
+        const hint = form.querySelector('.pedido-state-hint');
+        const currentState = form.dataset.currentState || '';
+        const selectedState = stateSelect ? stateSelect.value : '';
+
+        if (!stateSelect || !submitBtn || !hint) {
+            return;
+        }
+
+        const kind = getTransitionKind(currentState, selectedState);
+
+        submitBtn.classList.remove('btn-outline-primary', 'btn-outline-danger', 'btn-outline-success', 'btn-outline-secondary');
+        hint.classList.remove('text-danger', 'text-success', 'text-muted');
+
+        if (kind === 'noop') {
+            submitBtn.classList.add('btn-outline-secondary');
+            submitBtn.textContent = 'Sin cambios';
+            submitBtn.disabled = true;
+            hint.classList.add('text-muted');
+            hint.textContent = 'Selecciona un nuevo estado para aplicar cambios.';
+            return;
+        }
+
+        submitBtn.disabled = false;
+
+        if (kind === 'critical') {
+            submitBtn.classList.add('btn-outline-danger');
+            submitBtn.textContent = 'Anular pedido';
+            hint.classList.add('text-danger');
+            hint.textContent = 'Transicion critica: el pedido quedara anulado.';
+            return;
+        }
+
+        if (kind === 'success') {
+            submitBtn.classList.add('btn-outline-success');
+            submitBtn.textContent = 'Despachar pedido';
+            hint.classList.add('text-success');
+            hint.textContent = 'Transicion final: el pedido quedara despachado.';
+            return;
+        }
+
+        submitBtn.classList.add('btn-outline-primary');
+        submitBtn.textContent = 'Guardar';
+        hint.classList.add('text-muted');
+        hint.textContent = 'Transicion operativa valida.';
+    }
+
+    document.querySelectorAll('.pedido-state-form').forEach(function(form) {
+        const stateSelect = form.querySelector('.pedido-state-select');
+        if (stateSelect) {
+            stateSelect.addEventListener('change', function() {
+                applyTransitionUI(form);
+            });
+        }
+        applyTransitionUI(form);
+
+        form.addEventListener('submit', function(event) {
+            const stateSelect = form.querySelector('select[name="nuevo_estado"]');
+            const confirmInput = form.querySelector('input[name="confirm_text"]');
+            const selectedState = stateSelect ? stateSelect.value : '';
+            const currentState = form.dataset.currentState || '';
+
+            if (!confirmInput) {
+                return;
+            }
+
+            confirmInput.value = '';
+            if (selectedState === currentState) {
+                event.preventDefault();
+                return;
+            }
+            if (selectedState === 'Anulado') {
+                const ok = window.confirm('Vas a anular el pedido. Esta accion no se puede revertir facilmente. Deseas continuar?');
+                if (!ok) {
+                    event.preventDefault();
+                    return;
+                }
+                confirmInput.value = 'ANULAR';
+            }
+        });
+    });
+
+    document.querySelectorAll('.pedido-admin-revert-form').forEach(function(form) {
+        form.addEventListener('submit', function(event) {
+            const confirmInput = form.querySelector('input[name="confirm_text"]');
+            const motivoInput = form.querySelector('input[name="motivo_admin"]');
+            const pedidoId = form.dataset.pedidoId || '';
+
+            const firstConfirm = window.confirm('Vas a revertir un pedido despachado. Esta accion es solo administrativa. Deseas continuar?');
+            if (!firstConfirm) {
+                event.preventDefault();
+                return;
+            }
+
+            const typedConfirm = window.prompt('Escribe REVERSAR para confirmar la accion administrativa del pedido #' + pedidoId + '.');
+            if (!typedConfirm || typedConfirm.trim().toUpperCase() !== 'REVERSAR') {
+                event.preventDefault();
+                return;
+            }
+
+            const motivo = window.prompt('Indica el motivo de la reversa administrativa:');
+            if (!motivo || !motivo.trim()) {
+                event.preventDefault();
+                return;
+            }
+
+            if (confirmInput) {
+                confirmInput.value = 'REVERSAR';
+            }
+            if (motivoInput) {
+                motivoInput.value = motivo.trim();
+            }
+        });
+    });
+});
+</script>
+{% endblock %}

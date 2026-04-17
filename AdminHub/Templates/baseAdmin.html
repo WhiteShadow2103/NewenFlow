@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html>
+{% load static %}
+
+<head>
+    <meta charset='utf-8'>
+    <meta http-equiv='X-UA-Compatible' content='IE=edge'>
+    <title>{% block title %} --- {% endblock %}</title>
+    <meta name='viewport' content='width=device-width, initial-scale=1'>
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Bootstrap -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet"
+        integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"
+        integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI"
+        crossorigin="anonymous"></script>
+    <!-- CSS -->
+    <link rel="stylesheet" type="text/css" media="screen" href="{% static 'CSS/style.css' %}">
+    
+</head>
+
+<body>
+    <nav class="navbar navbar-expand-lg app-navbar shadow-sm">
+        <div class="container-fluid app-shell">
+            <a class="navbar-brand app-brand" href="{% url 'admin_home' %}">
+                <img src="{% static 'img/icon.png' %}" alt="NewenFlow" class="logo">
+                <span>NewenFlow Admin</span>
+            </a>
+            <button class="navbar-toggler app-navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#adminNavbar" aria-controls="adminNavbar" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            {% with current_url=request.resolver_match.url_name %}
+            <div class="collapse navbar-collapse" id="adminNavbar">
+                <ul class="navbar-nav ms-auto app-nav-links">
+                    <li class="nav-item">
+                        <a class="nav-link {% if current_url == 'admin_home' %}active{% endif %}" aria-current="page" href="{% url 'admin_home' %}">Home</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if current_url == 'admin_dashboard' %}active{% endif %}" href="{% url 'admin_dashboard' %}">Dashboard</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if current_url == 'admin_bodegas' %}active{% endif %}" href="{% url 'admin_bodegas' %}">Bodegas</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if current_url == 'admin_sala_ventas' %}active{% endif %}" href="{% url 'admin_sala_ventas' %}">Sala de Ventas</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if current_url == 'admin_pedidos' %}active{% endif %}" href="{% url 'admin_pedidos' %}">Pedidos</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if current_url == 'admin_clientes' %}active{% endif %}" href="{% url 'admin_clientes' %}">Clientes</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if current_url == 'admin_trabajadores' %}active{% endif %}" href="{% url 'admin_trabajadores' %}">Trabajadores</a>
+                    </li>
+                    {% if user.is_authenticated %}
+                    <li class="nav-item d-flex align-items-center px-2 text-light small">
+                        {{ user.username }} | Admin
+                    </li>
+                    <li class="nav-item d-flex align-items-center">
+                        <form method="post" action="{% url 'app_logout' %}" class="m-0">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-sm btn-outline-light">Salir</button>
+                        </form>
+                    </li>
+                    {% endif %}
+                </ul>
+            </div>
+            {% endwith %}
+        </div>
+    </nav>
+    <main>
+        {% if messages %}
+            <div class="container mt-2">
+                {% for message in messages %}
+                    <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                {% endfor %}
+            </div>
+            <script>
+                setTimeout(function() {
+                    var alerts = document.querySelectorAll('.alert');
+                    alerts.forEach(function(alert) {
+                        var bsAlert = bootstrap.Alert.getOrCreateInstance(alert);
+                        bsAlert.close();
+                    });
+                }, 3500); // 3.5 segundos
+            </script>
+        {% endif %}
+        {% block content %}
+        {% endblock %}
+    </main>
+    <footer class="app-footer mt-4">
+        <div class="container-fluid app-shell">
+            <div class="app-footer-grid">
+                <div>
+                    <h6 class="app-footer-title">NewenFlow</h6>
+                    <p class="app-footer-text mb-0">Plataforma de gestion para inventario, ventas y operacion interna.</p>
+                </div>
+                <div>
+                    <h6 class="app-footer-title">Accesos</h6>
+                    <div class="app-footer-links">
+                        <a href="{% url 'admin_dashboard' %}">Dashboard</a>
+                        <a href="{% url 'admin_bodegas' %}">Bodegas</a>
+                        <a href="{% url 'admin_sala_ventas' %}">Sala de Ventas</a>
+                        <a href="{% url 'admin_pedidos' %}">Pedidos</a>
+                    </div>
+                </div>
+                <div>
+                    <h6 class="app-footer-title">Soporte</h6>
+                    <p class="app-footer-text mb-0">Panel administrativo de uso interno.</p>
+                </div>
+            </div>
+            <div class="app-footer-bottom">© 2026 NewenFlow. Todos los derechos reservados.</div>
+        </div>
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            function formatRunValue(rawValue) {
+                var compact = String(rawValue || '').toUpperCase().replace(/[^0-9K]/g, '');
+                if (!compact) {
+                    return '';
+                }
+                if (compact.length === 1) {
+                    return compact;
+                }
+
+                var body = compact.slice(0, -1);
+                var dv = compact.slice(-1);
+                var reversed = body.split('').reverse().join('');
+                var chunks = reversed.match(/.{1,3}/g) || [];
+                var formattedBody = chunks.map(function (chunk) {
+                    return chunk.split('').reverse().join('');
+                }).reverse().join('.');
+
+                return formattedBody ? (formattedBody + '-' + dv) : dv;
+            }
+
+            function bindRunInput(input) {
+                if (!input || input.dataset.runMaskBound === '1' || input.readOnly || input.disabled) {
+                    return;
+                }
+
+                input.dataset.runMaskBound = '1';
+                if (!input.placeholder) {
+                    input.placeholder = '12.345.678-5';
+                }
+                input.autocomplete = 'off';
+                input.maxLength = 12;
+
+                var applyFormat = function () {
+                    input.value = formatRunValue(input.value);
+                };
+
+                input.addEventListener('input', applyFormat);
+                input.addEventListener('blur', applyFormat);
+
+                if ((input.value || '').trim()) {
+                    applyFormat();
+                }
+            }
+
+            function formatChileanMobile(rawValue) {
+                var digits = String(rawValue || '').replace(/\D/g, '');
+                if (digits.startsWith('56')) {
+                    digits = digits.slice(2);
+                }
+
+                if (digits.startsWith('9')) {
+                    digits = digits.slice(1);
+                }
+
+                var local = digits.slice(0, 8);
+                var chunkA = local.slice(0, 4);
+                var chunkB = local.slice(4, 8);
+
+                var formatted = '+56 9';
+                if (chunkA) {
+                    formatted += ' ' + chunkA;
+                }
+                if (chunkB) {
+                    formatted += ' ' + chunkB;
+                }
+                return formatted;
+            }
+
+            function bindPhoneInput(input) {
+                if (!input || input.dataset.phoneMaskBound === '1') {
+                    return;
+                }
+
+                input.dataset.phoneMaskBound = '1';
+                input.placeholder = '+56 9 1234 5678';
+                input.autocomplete = 'tel';
+                input.maxLength = 30;
+
+                var applyFormat = function () {
+                    input.value = formatChileanMobile(input.value);
+                };
+
+                input.addEventListener('focus', function () {
+                    if (!(input.value || '').trim()) {
+                        input.value = '+56 9';
+                    }
+                    var len = input.value.length;
+                    if (typeof input.setSelectionRange === 'function') {
+                        input.setSelectionRange(len, len);
+                    }
+                });
+                input.addEventListener('input', applyFormat);
+                input.addEventListener('blur', function () {
+                    if ((input.value || '').trim() === '+56 9') {
+                        input.value = '';
+                        return;
+                    }
+                    applyFormat();
+                });
+
+                if ((input.value || '').trim()) {
+                    applyFormat();
+                }
+            }
+
+            document.querySelectorAll('input[name="run"], input[id*="Run"], input[id*="run"]').forEach(bindRunInput);
+            document.querySelectorAll('input[name="telefono"], input[id*="Telefono"], input[id*="telefono"]').forEach(bindPhoneInput);
+        });
+    </script>
+
+    {% block extra_js %}{% endblock %}
+</body>
+
+</html>

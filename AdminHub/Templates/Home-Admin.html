@@ -1,0 +1,62 @@
+{% extends 'baseAdmin.html' %}
+{% load static %}
+
+<!-- Titulo de la Web -->
+{% block title %} Home {% endblock %}
+
+<!-- Contenido de la Web -->
+{% block content %}
+<section class="admin-home-wrap py-4">
+    <div class="container-fluid">
+        <div class="admin-home-hero mb-4">
+            <div>
+                <p class="admin-home-overline mb-2">Centro de control</p>
+                <h1 class="mb-2">Panel de Administración NewenFlow</h1>
+                <p class="mb-0">Gestiona inventario, ventas y equipos desde un solo lugar con acceso rápido a cada módulo.</p>
+            </div>
+            <a href="{% url 'admin_dashboard' %}" class="btn btn-light admin-home-main-btn">Ver dashboard</a>
+        </div>
+
+        <div class="row g-4">
+            <div class="col-12 col-md-6 col-xl-4">
+                <article class="admin-home-card admin-home-card-dashboard h-100">
+                    <h5 class="mb-2">Dashboard</h5>
+                    <p class="mb-3">Revisa KPIs, ventas por día, productos más vendidos y desempeño por bodega.</p>
+                    <a href="{% url 'admin_dashboard' %}" class="btn btn-sm btn-primary">Abrir módulo</a>
+                </article>
+            </div>
+            <div class="col-12 col-md-6 col-xl-4">
+                <article class="admin-home-card admin-home-card-bodegas h-100">
+                    <h5 class="mb-2">Bodegas</h5>
+                    <p class="mb-3">Controla productos, stock, transferencias y operaciones de inventario.</p>
+                    <a href="{% url 'admin_bodegas' %}" class="btn btn-sm btn-primary">Abrir módulo</a>
+                </article>
+            </div>
+            <div class="col-12 col-md-6 col-xl-4">
+                <article class="admin-home-card admin-home-card-ventas h-100">
+                    <h5 class="mb-2">Sala de ventas</h5>
+                    <p class="mb-3">Registra ventas, valida stock en línea y revisa historial de salidas.</p>
+                    <a href="{% url 'admin_sala_ventas' %}" class="btn btn-sm btn-primary">Abrir módulo</a>
+                </article>
+            </div>
+            <div class="col-12 col-md-6 col-xl-6">
+                <article class="admin-home-card admin-home-card-clientes h-100">
+                    <h5 class="mb-2">Clientes</h5>
+                    <p class="mb-3">Administra registros de clientes, información de contacto y relaciones comerciales.</p>
+                    <a href="{% url 'admin_clientes' %}" class="btn btn-sm btn-primary">Abrir módulo</a>
+                </article>
+            </div>
+            <div class="col-12 col-md-6 col-xl-6">
+                <article class="admin-home-card admin-home-card-trabajadores h-100">
+                    <h5 class="mb-2">Trabajadores</h5>
+                    <p class="mb-3">Gestiona cuentas operativas, roles, estados y permisos del equipo.</p>
+                    <a href="{% url 'admin_trabajadores' %}" class="btn btn-sm btn-primary">Abrir módulo</a>
+                </article>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+{% endblock %}

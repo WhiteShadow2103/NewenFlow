@@ -1,0 +1,95 @@
+{% extends 'baseAdmin.html' %}
+{% load static %}
+{% load dict_filters %}
+
+<!-- Titulo de la Web -->
+{% block title %} Clientes {% endblock %}
+
+<!-- Contenido de la Web -->
+{% block content %}
+<section class="admin-module-wrap py-4">
+<div class="container-fluid">
+    <div class="admin-module-hero mb-4">
+        <div>
+            <p class="admin-module-overline mb-2">CRM</p>
+            <h1 class="mb-1">Panel de clientes</h1>
+            <p class="mb-0">Gestiona tu cartera de clientes y su informacion de contacto.</p>
+        </div>
+        <button type="button" class="btn btn-success" data-bs-toggle="modal" data-bs-target="#modalRegistrarCliente">Registrar cliente</button>
+    </div>
+
+    <div class="card border-0 shadow-sm mb-3 admin-module-filter-card">
+        <div class="card-body">
+            <form method="get" class="row g-2 align-items-end">
+                <div class="col-md-10">
+                    <label for="filtroClienteQ" class="form-label">Buscar cliente</label>
+                    <input type="text" class="form-control" id="filtroClienteQ" name="filtro_q" value="{{ filtro_q }}" placeholder="RUN, nombre, contacto, telefono o email">
+                </div>
+                <div class="col-md-2 d-grid">
+                    <button type="submit" class="btn btn-outline-primary">Aplicar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm admin-module-table-card">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-striped mb-0">
+                    <thead>
+                        <tr>
+                            <th>RUN</th>
+                            <th>Nombre</th>
+                            <th>Contacto</th>
+                            <th class="phone-col">Telefono</th>
+                            <th>Email</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for cliente in clientes %}
+                        <tr>
+                            <td>{{ cliente.run }}</td>
+                            <td>{{ cliente.nombre }}</td>
+                            <td>{{ cliente.contacto }}</td>
+                            <td class="phone-col">{{ cliente.telefono|format_phone }}</td>
+                            <td>{{ cliente.email }}</td>
+                            <td>
+                                <button type="button" class="btn btn-warning btn-sm me-1" data-bs-toggle="modal" data-bs-target="#modalEditarCliente{{ cliente.id }}">Editar</button>
+                                <button type="button" class="btn btn-danger btn-sm" data-bs-toggle="modal" data-bs-target="#modalEliminarCliente{{ cliente.id }}">Eliminar</button>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="6" class="text-center">No hay clientes registrados.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+</section>
+
+{% include 'modal_registrarCliente.html' %}
+{% for cliente in clientes %}
+    {% include 'modal_editarCliente.html' with cliente=cliente %}
+    {% include 'modal_eliminarCliente.html' with cliente=cliente %}
+{% endfor %}
+{% include 'modal_confirmarEliminarCliente.html' %}
+
+{% if open_registrar_cliente_modal %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        var modalElement = document.getElementById('modalRegistrarCliente');
+        if (modalElement) {
+            bootstrap.Modal.getOrCreateInstance(modalElement).show();
+        }
+    });
+</script>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+{% endblock %}

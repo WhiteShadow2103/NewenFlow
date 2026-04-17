@@ -1,0 +1,247 @@
+<!-- Modal para administrar roles -->
+<div class="modal fade" id="modalRoles" tabindex="-1" aria-labelledby="modalRolesLabel" aria-hidden="true" data-open-modal="{{ modal_roles_open|yesno:'1,0' }}">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="modalRolesLabel">Administrar Roles</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        {% if modal_roles_message %}
+          <div class="alert alert-{{ modal_roles_tag }} alert-dismissible fade show" role="alert" id="modalRolesAlert">
+            {{ modal_roles_message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+          </div>
+          <script>
+            setTimeout(function() {
+              var alert = document.getElementById('modalRolesAlert');
+              if (alert) {
+                var bsAlert = bootstrap.Alert.getOrCreateInstance(alert);
+                bsAlert.close();
+              }
+            }, 3500);
+          </script>
+        {% endif %}
+        <form method="post" action="{% url 'admin_crear_rol' %}">
+          {% csrf_token %}
+          <div class="mb-3">
+            <label for="nombreRol" class="form-label">Nuevo rol</label>
+            <input type="text" class="form-control" id="nombreRol" name="nombre" required>
+          </div>
+          <button type="submit" class="btn btn-success">Crear rol</button>
+        </form>
+        <hr>
+        <h6>Roles existentes:</h6>
+        <ul class="list-group">
+          {% for role_item in roles_with_permissions %}
+            {% with rol=role_item.rol assigned_codes=role_item.assigned_codes %}
+            <li class="list-group-item d-flex justify-content-between align-items-center">
+              {{ rol.nombre }}
+              <div class="d-flex gap-1">
+                <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#modalPermisosRol{{ rol.id }}">
+                  Permisos
+                </button>
+                <form
+                  method="post"
+                  action="{% url 'admin_eliminar_rol' rol.id %}"
+                  style="display:inline;"
+                  class="form-eliminar-rol d-inline"
+                  data-rol-nombre="{{ rol.nombre }}"
+                  data-usuarios-count="{{ rol.usuarios_count }}"
+                >
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-danger btn-sm">Eliminar</button>
+                </form>
+              </div>
+            </li>
+            {% endwith %}
+          {% empty %}
+            <li class="list-group-item">No hay roles registrados.</li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="modalConfirmarEliminarRol" tabindex="-1" aria-labelledby="modalConfirmarEliminarRolLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="modalConfirmarEliminarRolLabel">Confirmar eliminación de rol</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <form method="post" id="formConfirmarEliminarRol" action="">
+        {% csrf_token %}
+        <div class="modal-body">
+          <div class="alert alert-warning" role="alert">
+            Esta acción eliminará el rol y los usuarios asociados.
+          </div>
+          <ul class="mb-3">
+            <li>Rol: <strong id="confirmDeleteRolNombre">-</strong></li>
+            <li>Usuarios afectados: <strong id="confirmDeleteRolUsuarios">0</strong></li>
+          </ul>
+          <label for="confirmDeleteRoleText" class="form-label mb-1">
+            Escribe <strong>ELIMINAR</strong> para confirmar
+          </label>
+          <input
+            type="text"
+            class="form-control"
+            id="confirmDeleteRoleText"
+            name="confirm_text"
+            autocomplete="off"
+            placeholder="ELIMINAR"
+            required
+          >
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+          <button type="submit" class="btn btn-danger" id="confirmDeleteRoleButton" disabled>
+            Eliminar
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+{% for role_item in roles_with_permissions %}
+{% with rol=role_item.rol assigned_codes=role_item.assigned_codes %}
+<div class="modal fade" id="modalPermisosRol{{ rol.id }}" tabindex="-1" aria-labelledby="modalPermisosRolLabel{{ rol.id }}" aria-hidden="true">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="modalPermisosRolLabel{{ rol.id }}">Permisos del rol: {{ rol.nombre }}</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <form method="post" action="{% url 'admin_actualizar_permisos_rol' rol.id %}">
+        {% csrf_token %}
+        <div class="modal-body">
+          {% for modulo, permisos in permisos_grouped.items %}
+          <div class="mb-3">
+            <h6 class="mb-2">{{ modulo }}</h6>
+            <div class="row g-2">
+              {% for permiso in permisos %}
+              <div class="col-md-6">
+                <div class="form-check">
+                  <input
+                    class="form-check-input"
+                    type="checkbox"
+                    id="permiso_{{ rol.id }}_{{ permiso.id }}"
+                    name="permission_codes"
+                    value="{{ permiso.codigo }}"
+                    {% if permiso.codigo in assigned_codes %}checked{% endif %}
+                  >
+                  <label class="form-check-label" for="permiso_{{ rol.id }}_{{ permiso.id }}">
+                    <strong>{{ permiso.nombre }}</strong><br>
+                    <small class="text-muted">{{ permiso.descripcion }}</small>
+                  </label>
+                </div>
+              </div>
+              {% endfor %}
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+          <button type="submit" class="btn btn-success">Guardar permisos</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endwith %}
+{% endfor %}
+
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+    var rolesModalElement = document.getElementById('modalRoles');
+    var confirmModalElement = document.getElementById('modalConfirmarEliminarRol');
+    var formConfirmarEliminarRol = document.getElementById('formConfirmarEliminarRol');
+    var confirmInput = document.getElementById('confirmDeleteRoleText');
+    var confirmButton = document.getElementById('confirmDeleteRoleButton');
+    var rolNombreLabel = document.getElementById('confirmDeleteRolNombre');
+    var rolUsuariosLabel = document.getElementById('confirmDeleteRolUsuarios');
+
+    var rolesModal = bootstrap.Modal.getOrCreateInstance(rolesModalElement);
+    var confirmModal = bootstrap.Modal.getOrCreateInstance(confirmModalElement);
+    var reopenRolesOnConfirmClose = false;
+
+    var shouldOpenRolesModal = rolesModalElement && rolesModalElement.dataset.openModal === '1';
+    if (shouldOpenRolesModal) {
+      rolesModal.show();
+    }
+
+    var resetConfirmModalState = function() {
+      if (!formConfirmarEliminarRol) {
+        return;
+      }
+      formConfirmarEliminarRol.action = '';
+      if (confirmInput) {
+        confirmInput.value = '';
+      }
+      if (confirmButton) {
+        confirmButton.disabled = true;
+      }
+      if (rolNombreLabel) {
+        rolNombreLabel.textContent = '-';
+      }
+      if (rolUsuariosLabel) {
+        rolUsuariosLabel.textContent = '0';
+      }
+    };
+
+    var updateConfirmButtonState = function() {
+      if (!confirmInput || !confirmButton) {
+        return;
+      }
+      confirmButton.disabled = confirmInput.value.trim().toUpperCase() !== 'ELIMINAR';
+    };
+
+    document.querySelectorAll('.form-eliminar-rol').forEach(function(formEliminarRol) {
+      formEliminarRol.addEventListener('submit', function(event) {
+        var usuariosCount = parseInt(formEliminarRol.dataset.usuariosCount || '0', 10);
+        if (Number.isNaN(usuariosCount) || usuariosCount <= 0) {
+          return;
+        }
+
+        event.preventDefault();
+        reopenRolesOnConfirmClose = true;
+
+        if (formConfirmarEliminarRol) {
+          formConfirmarEliminarRol.action = formEliminarRol.action;
+        }
+        if (rolNombreLabel) {
+          rolNombreLabel.textContent = formEliminarRol.dataset.rolNombre || '-';
+        }
+        if (rolUsuariosLabel) {
+          rolUsuariosLabel.textContent = String(usuariosCount);
+        }
+
+        rolesModal.hide();
+        confirmModal.show();
+        updateConfirmButtonState();
+      });
+    });
+
+    if (confirmInput) {
+      confirmInput.addEventListener('input', updateConfirmButtonState);
+    }
+
+    if (formConfirmarEliminarRol) {
+      formConfirmarEliminarRol.addEventListener('submit', function() {
+        reopenRolesOnConfirmClose = false;
+      });
+    }
+
+    if (confirmModalElement) {
+      confirmModalElement.addEventListener('hidden.bs.modal', function() {
+        resetConfirmModalState();
+        if (reopenRolesOnConfirmClose) {
+          rolesModal.show();
+        }
+      });
+    }
+  });
+</script>

@@ -1,0 +1,605 @@
+{% extends 'baseAdmin.html' %}
+{% load static %}
+
+<!-- Titulo de la Web -->
+{% block title %} Ventas {% endblock %}
+
+<!-- Contenido de la Web -->
+{% block content %}
+<section class="admin-module-wrap py-4">
+<div class="container-fluid">
+    <div class="admin-module-hero mb-4">
+        <div>
+            <p class="admin-module-overline mb-2">Operacion comercial</p>
+            <h1 class="mb-1">Panel de sala de ventas</h1>
+            <p class="mb-0">Registra ventas, descuenta stock en linea y revisa historial operativo.</p>
+        </div>
+    </div>
+
+    <div class="card mt-3 border-0 shadow-sm admin-module-filter-card">
+        <div class="card-body">
+            <form method="get" class="row g-2 align-items-end">
+                <div class="col-md-4">
+                    <label for="filtroBodega" class="form-label">Filtrar por bodega</label>
+                    <select class="form-select" id="filtroBodega" name="filtro_bodega_id">
+                        <option value="">Todas</option>
+                        {% for bodega in bodegas %}
+                        <option value="{{ bodega.id }}" {% if filtro_bodega_id == bodega.id|stringformat:'s' %}selected{% endif %}>{{ bodega.nombre }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label for="filtroFechaDesde" class="form-label">Desde</label>
+                    <input type="date" class="form-control" id="filtroFechaDesde" name="filtro_fecha_desde" value="{{ filtro_fecha_desde }}">
+                </div>
+                <div class="col-md-3">
+                    <label for="filtroFechaHasta" class="form-label">Hasta</label>
+                    <input type="date" class="form-control" id="filtroFechaHasta" name="filtro_fecha_hasta" value="{{ filtro_fecha_hasta }}">
+                </div>
+                <div class="col-md-2 d-grid">
+                    <button type="submit" class="btn btn-outline-primary">Aplicar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="row mt-3 g-3">
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm kpi-card kpi-card-sales">
+                <div class="card-body">
+                    <div class="text-muted">Salidas registradas</div>
+                    <h4 class="mb-0">{{ total_salidas }}</h4>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm kpi-card kpi-card-units">
+                <div class="card-body">
+                    <div class="text-muted">Unidades vendidas</div>
+                    <h4 class="mb-0">{{ total_unidades }}</h4>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm kpi-card kpi-card-revenue">
+                <div class="card-body">
+                    <div class="text-muted">Monto vendido</div>
+                    <h4 class="mb-0">$ {{ total_monto }}</h4>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4 mt-1">
+        <div class="col-lg-5">
+            <div class="card border-0 shadow-sm admin-module-panel h-100">
+                <div class="card-header">Registrar venta</div>
+                <div class="card-body">
+                    <form method="post" action="" id="adminVentaForm">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="registrar_venta">
+                        <input type="hidden" name="venta_items_json" id="ventaItemsJson" value="[]">
+
+                        <div class="mb-3">
+                            <label for="ventaCliente" class="form-label">Cliente</label>
+                            <select class="form-select" id="ventaCliente" name="cliente_id" required>
+                                <option value="">Seleccione cliente</option>
+                                {% for cliente in clientes %}
+                                <option value="{{ cliente.id }}">{{ cliente.run }} - {{ cliente.nombre }}</option>
+                                {% endfor %}
+                                <option value="__crear_cliente__">+ Crear cliente rapido...</option>
+                            </select>
+                            <small class="text-muted">Si no existe, selecciona la ultima opcion para crearlo al instante.</small>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="ventaBodega" class="form-label">Bodega origen</label>
+                            <select class="form-select" id="ventaBodega" name="bodega_id" required>
+                                <option value="">Seleccione bodega</option>
+                                {% for bodega in bodegas %}
+                                <option value="{{ bodega.id }}">{{ bodega.nombre }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="ventaProducto" class="form-label">Producto</label>
+                            <select class="form-select" id="ventaProducto" name="producto_id" disabled>
+                                <option value="">Seleccione bodega primero</option>
+                                {% for stock in stock_disponible %}
+                                <option
+                                    value="{{ stock.producto.id }}"
+                                    data-bodega-id="{{ stock.bodega.id }}"
+                                    data-stock="{{ stock.cantidad }}"
+                                    data-label="{{ stock.producto.sku }} - {{ stock.producto.nombre }}"
+                                    data-producto-nombre="{{ stock.producto.nombre }}"
+                                    data-precio="{{ stock.producto.precio_ref|floatformat:0 }}"
+                                    class="d-none"
+                                >{{ stock.producto.sku }} - {{ stock.producto.nombre }} (stock: {{ stock.cantidad }})</option>
+                                {% endfor %}
+                            </select>
+                            <small class="text-muted" id="ventaStockHint">Selecciona una bodega para ver productos disponibles.</small>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="ventaCantidad" class="form-label">Cantidad</label>
+                            <div class="row g-2">
+                                <div class="col-8">
+                                    <input type="number" class="form-control" id="ventaCantidad" name="cantidad" min="1">
+                                </div>
+                                <div class="col-4 d-grid">
+                                    <button type="button" class="btn btn-outline-primary" id="btnAgregarItemVenta">Agregar</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <div class="table-responsive">
+                                <table class="table table-sm mb-2">
+                                    <thead>
+                                        <tr>
+                                            <th>Producto</th>
+                                            <th>Cant.</th>
+                                            <th>Subtotal</th>
+                                            <th></th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="ventaCartBody">
+                                        <tr id="ventaCartEmptyRow">
+                                            <td colspan="4" class="text-muted">Agrega productos para registrar una venta con multiples items.</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div class="d-flex justify-content-between">
+                                <small class="text-muted">Items: <span id="ventaCartCount">0</span></small>
+                                <strong>Total: $ <span id="ventaCartTotal">0</span></strong>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Venta por</label>
+                            <input
+                                type="text"
+                                class="form-control"
+                                value="{% if vendedor_actual %}{{ vendedor_actual.nombre }}{% else %}Sin trabajador vinculado{% endif %}"
+                                readonly
+                            >
+                            <small class="text-muted">
+                                {% if vendedor_actual %}
+                                Se asigna automaticamente desde el usuario autenticado.
+                                {% else %}
+                                Tu cuenta no esta vinculada a un trabajador activo.
+                                {% endif %}
+                            </small>
+                        </div>
+
+                        {% if bypass_vendedor_activo %}
+                        <div class="alert alert-warning py-2" role="alert">
+                            Bypass de superuser activo para pruebas. Selecciona un vendedor operativo temporal.
+                        </div>
+                        <div class="mb-3">
+                            <label for="bypassVendedor" class="form-label">Operar como vendedor (prueba)</label>
+                            <select class="form-select" id="bypassVendedor" name="bypass_vendedor_id" required>
+                                <option value="">Seleccione vendedor</option>
+                                {% for vendedor in vendedores_disponibles %}
+                                <option value="{{ vendedor.id }}">{{ vendedor.nombre }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        {% endif %}
+
+                        <div class="mb-3">
+                            <label for="ventaMotivo" class="form-label">Motivo</label>
+                            <input type="text" class="form-control" id="ventaMotivo" name="motivo_salida" value="Venta en sala" maxlength="180" required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="ventaObservaciones" class="form-label">Observaciones</label>
+                            <textarea class="form-control" id="ventaObservaciones" name="observaciones" rows="2"></textarea>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary">Registrar venta</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-7">
+            <div class="card border-0 shadow-sm admin-module-panel h-100">
+                <div class="card-header">Ultimas salidas registradas</div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-striped mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Fecha</th>
+                                    <th>Bodega</th>
+                                    <th>Cliente</th>
+                                    <th>Despachado por</th>
+                                    <th>Detalle</th>
+                                    <th>Total</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for row in salidas_recientes %}
+                                <tr>
+                                    <td>{{ row.salida.fecha|date:'d/m/Y H:i' }}</td>
+                                    <td>{{ row.salida.bodega_origen.nombre }}</td>
+                                    <td>{{ row.cliente_nombre }}</td>
+                                    <td>{{ row.salida.despachado_por.nombre }}</td>
+                                    <td>
+                                        {% for detalle in row.detalles %}
+                                            <div>{{ detalle.detalle.producto.nombre }} x {{ detalle.detalle.cantidad }} ($ {{ detalle.subtotal }})</div>
+                                        {% empty %}
+                                            <div class="text-muted">Sin detalle</div>
+                                        {% endfor %}
+                                    </td>
+                                    <td>$ {{ row.subtotal_salida }}</td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="6" class="text-center">Aun no hay salidas registradas para los filtros seleccionados.</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</section>
+
+<div class="modal fade" id="modalCrearClienteRapido" tabindex="-1" aria-labelledby="modalCrearClienteRapidoLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalCrearClienteRapidoLabel">Crear cliente rapido</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="formCrearClienteRapido" method="post" action="{% url 'admin_crear_cliente_rapido' %}">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <div id="clienteRapidoFeedback" class="alert alert-danger d-none" role="alert"></div>
+                    <div class="mb-2">
+                        <label class="form-label" for="clienteRapidoRun">RUN</label>
+                        <input type="text" class="form-control" id="clienteRapidoRun" name="run" required>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label" for="clienteRapidoNombre">Nombre</label>
+                        <input type="text" class="form-control" id="clienteRapidoNombre" name="nombre" required>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label" for="clienteRapidoContacto">Contacto</label>
+                        <input type="text" class="form-control" id="clienteRapidoContacto" name="contacto" required>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label" for="clienteRapidoTelefono">Telefono</label>
+                        <input type="text" class="form-control" id="clienteRapidoTelefono" name="telefono" required>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label" for="clienteRapidoEmail">Email</label>
+                        <input type="email" class="form-control" id="clienteRapidoEmail" name="email" required>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Guardar cliente</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    var CREATE_CLIENT_VALUE = '__crear_cliente__';
+    var clienteSelectElement = document.getElementById('ventaCliente');
+    var clienteModalElement = document.getElementById('modalCrearClienteRapido');
+    var clienteModal = clienteModalElement ? bootstrap.Modal.getOrCreateInstance(clienteModalElement) : null;
+    var clienteRapidoForm = document.getElementById('formCrearClienteRapido');
+    var clienteRapidoFeedback = document.getElementById('clienteRapidoFeedback');
+
+    if (clienteSelectElement) {
+        clienteSelectElement.addEventListener('change', function() {
+            if (clienteSelectElement.value === CREATE_CLIENT_VALUE) {
+                clienteSelectElement.value = '';
+                if (clienteRapidoFeedback) {
+                    clienteRapidoFeedback.classList.add('d-none');
+                    clienteRapidoFeedback.textContent = '';
+                }
+                if (clienteModal) {
+                    clienteModal.show();
+                }
+            }
+        });
+    }
+
+    if (clienteRapidoForm) {
+        clienteRapidoForm.addEventListener('submit', function(event) {
+            event.preventDefault();
+            var formData = new FormData(clienteRapidoForm);
+            var csrfToken = formData.get('csrfmiddlewaretoken') || '';
+
+            fetch(clienteRapidoForm.action, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': csrfToken,
+                },
+                body: formData,
+            })
+                .then(function(response) {
+                    return response.json().then(function(data) {
+                        if (!response.ok) {
+                            throw data;
+                        }
+                        return data;
+                    });
+                })
+                .then(function(data) {
+                    if (!data.ok || !data.cliente || !clienteSelectElement) {
+                        throw { message: 'No fue posible crear cliente.' };
+                    }
+
+                    var clienteId = String(data.cliente.id);
+                    var clienteLabel = data.cliente.label;
+                    var existing = Array.from(clienteSelectElement.options).find(function(option) {
+                        return option.value === clienteId;
+                    });
+                    if (existing) {
+                        existing.textContent = clienteLabel;
+                    } else {
+                        var option = document.createElement('option');
+                        option.value = clienteId;
+                        option.textContent = clienteLabel;
+                        var createOption = clienteSelectElement.querySelector('option[value="' + CREATE_CLIENT_VALUE + '"]');
+                        if (createOption) {
+                            clienteSelectElement.insertBefore(option, createOption);
+                        } else {
+                            clienteSelectElement.appendChild(option);
+                        }
+                    }
+                    clienteSelectElement.value = clienteId;
+
+                    if (clienteRapidoFeedback) {
+                        clienteRapidoFeedback.classList.add('d-none');
+                        clienteRapidoFeedback.textContent = '';
+                    }
+                    clienteRapidoForm.reset();
+                    if (clienteModal) {
+                        clienteModal.hide();
+                    }
+                })
+                .catch(function(errorData) {
+                    if (!clienteRapidoFeedback) {
+                        return;
+                    }
+
+                    var errorMessage = 'Error al crear cliente.';
+                    if (errorData && errorData.errors) {
+                        var parts = [];
+                        Object.keys(errorData.errors).forEach(function(field) {
+                            parts.push(field + ': ' + errorData.errors[field].join(', '));
+                        });
+                        errorMessage = parts.join(' | ');
+                    } else if (errorData && errorData.message) {
+                        errorMessage = errorData.message;
+                    }
+
+                    clienteRapidoFeedback.textContent = errorMessage;
+                    clienteRapidoFeedback.classList.remove('d-none');
+                });
+        });
+    }
+
+    if (clienteModalElement) {
+        clienteModalElement.addEventListener('hidden.bs.modal', function() {
+            if (clienteRapidoFeedback) {
+                clienteRapidoFeedback.classList.add('d-none');
+                clienteRapidoFeedback.textContent = '';
+            }
+        });
+    }
+
+    var bodegaSelect = document.getElementById('ventaBodega');
+    var productoSelect = document.getElementById('ventaProducto');
+    var cantidadInput = document.getElementById('ventaCantidad');
+    var stockHint = document.getElementById('ventaStockHint');
+    var ventaForm = document.getElementById('adminVentaForm');
+    var btnAgregarItemVenta = document.getElementById('btnAgregarItemVenta');
+    var ventaCartBody = document.getElementById('ventaCartBody');
+    var ventaCartCount = document.getElementById('ventaCartCount');
+    var ventaCartTotal = document.getElementById('ventaCartTotal');
+    var ventaItemsJson = document.getElementById('ventaItemsJson');
+
+    if (!bodegaSelect || !productoSelect || !cantidadInput || !stockHint || !ventaForm || !btnAgregarItemVenta || !ventaCartBody || !ventaCartCount || !ventaCartTotal || !ventaItemsJson) {
+        return;
+    }
+
+    var productOptions = Array.from(productoSelect.querySelectorAll('option[data-bodega-id]'));
+    var cartItems = [];
+
+    function formatCLP(value) {
+        return Number(value || 0).toLocaleString('es-CL');
+    }
+
+    function syncCartPayload() {
+        ventaItemsJson.value = JSON.stringify(cartItems.map(function(item) {
+            return {
+                producto_id: item.productoId,
+                cantidad: item.cantidad,
+            };
+        }));
+    }
+
+    function renderCart() {
+        ventaCartBody.innerHTML = '';
+
+        if (!cartItems.length) {
+            var emptyRow = document.createElement('tr');
+            emptyRow.id = 'ventaCartEmptyRow';
+            emptyRow.innerHTML = '<td colspan="4" class="text-muted">Agrega productos para registrar una venta con multiples items.</td>';
+            ventaCartBody.appendChild(emptyRow);
+            ventaCartCount.textContent = '0';
+            ventaCartTotal.textContent = '0';
+            syncCartPayload();
+            return;
+        }
+
+        var total = 0;
+        cartItems.forEach(function(item, index) {
+            var subtotal = item.cantidad * item.precio;
+            total += subtotal;
+            var row = document.createElement('tr');
+            row.innerHTML =
+                '<td>' + item.nombre + '</td>' +
+                '<td>' + item.cantidad + '</td>' +
+                '<td>$ ' + formatCLP(subtotal) + '</td>' +
+                '<td><button type="button" class="btn btn-sm btn-outline-danger" data-remove-index="' + index + '">Quitar</button></td>';
+            ventaCartBody.appendChild(row);
+        });
+
+        ventaCartCount.textContent = String(cartItems.length);
+        ventaCartTotal.textContent = formatCLP(total);
+        syncCartPayload();
+    }
+
+    function refreshProductos() {
+        var selectedBodegaId = bodegaSelect.value;
+        productoSelect.innerHTML = '';
+
+        var placeholder = document.createElement('option');
+        placeholder.value = '';
+        placeholder.textContent = selectedBodegaId ? 'Seleccione producto' : 'Seleccione bodega primero';
+        productoSelect.appendChild(placeholder);
+
+        if (!selectedBodegaId) {
+            productoSelect.disabled = true;
+            stockHint.textContent = 'Selecciona una bodega para ver productos disponibles.';
+            cantidadInput.removeAttribute('max');
+            cartItems = [];
+            renderCart();
+            return;
+        }
+
+        var matchingOptions = productOptions.filter(function(option) {
+            return option.dataset.bodegaId === selectedBodegaId;
+        });
+
+        matchingOptions.forEach(function(option) {
+            var clone = option.cloneNode(true);
+            clone.classList.remove('d-none');
+            productoSelect.appendChild(clone);
+        });
+
+        productoSelect.disabled = matchingOptions.length === 0;
+        stockHint.textContent = matchingOptions.length
+            ? 'Selecciona un producto para ver stock disponible.'
+            : 'No hay productos con stock disponible en esta bodega.';
+        cantidadInput.removeAttribute('max');
+    }
+
+    function refreshStockHint() {
+        var selected = productoSelect.options[productoSelect.selectedIndex];
+        var stockValue = selected ? parseInt(selected.dataset.stock || '0', 10) : 0;
+
+        if (!selected || !selected.value || Number.isNaN(stockValue) || stockValue <= 0) {
+            stockHint.textContent = 'Selecciona un producto para ver stock disponible.';
+            cantidadInput.removeAttribute('max');
+            return;
+        }
+
+        cantidadInput.max = String(stockValue);
+        if (cantidadInput.value && parseInt(cantidadInput.value, 10) > stockValue) {
+            cantidadInput.value = String(stockValue);
+        }
+        stockHint.textContent = 'Stock disponible: ' + stockValue;
+    }
+
+    bodegaSelect.addEventListener('change', function() {
+        cartItems = [];
+        renderCart();
+        refreshProductos();
+    });
+
+    productoSelect.addEventListener('change', function() {
+        refreshStockHint();
+    });
+
+    btnAgregarItemVenta.addEventListener('click', function() {
+        if (!bodegaSelect.value) {
+            alert('Selecciona una bodega antes de agregar productos.');
+            return;
+        }
+
+        var selected = productoSelect.options[productoSelect.selectedIndex];
+        if (!selected || !selected.value) {
+            alert('Selecciona un producto valido.');
+            return;
+        }
+
+        var cantidad = parseInt(cantidadInput.value || '0', 10);
+        if (!cantidad || cantidad <= 0) {
+            alert('Ingresa una cantidad valida mayor a cero.');
+            return;
+        }
+
+        var stockDisponible = parseInt(selected.dataset.stock || '0', 10);
+        var existing = cartItems.find(function(item) {
+            return item.productoId === selected.value;
+        });
+        var nuevaCantidad = existing ? existing.cantidad + cantidad : cantidad;
+        if (stockDisponible > 0 && nuevaCantidad > stockDisponible) {
+            alert('No puedes agregar mas unidades que el stock disponible (' + stockDisponible + ').');
+            return;
+        }
+
+        if (existing) {
+            existing.cantidad = nuevaCantidad;
+        } else {
+            cartItems.push({
+                productoId: selected.value,
+                nombre: selected.dataset.productoNombre || selected.dataset.label || selected.textContent,
+                precio: parseInt(selected.dataset.precio || '0', 10),
+                cantidad: cantidad,
+            });
+        }
+
+        cantidadInput.value = '';
+        productoSelect.value = '';
+        refreshStockHint();
+        renderCart();
+    });
+
+    ventaCartBody.addEventListener('click', function(event) {
+        var target = event.target;
+        if (!target || !target.matches('button[data-remove-index]')) {
+            return;
+        }
+
+        var index = parseInt(target.getAttribute('data-remove-index') || '-1', 10);
+        if (index < 0 || index >= cartItems.length) {
+            return;
+        }
+        cartItems.splice(index, 1);
+        renderCart();
+    });
+
+    ventaForm.addEventListener('submit', function(event) {
+        if (!cartItems.length) {
+            event.preventDefault();
+            alert('Debes agregar al menos un producto al carrito.');
+            return;
+        }
+        syncCartPayload();
+    });
+
+    refreshProductos();
+    renderCart();
+});
+</script>
+{% endblock %}

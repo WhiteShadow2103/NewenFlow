@@ -1,0 +1,137 @@
+<div class="modal fade" id="modalConfirmarEliminarCliente" tabindex="-1" aria-labelledby="modalConfirmarEliminarClienteLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="modalConfirmarEliminarClienteLabel">Confirmar eliminación de cliente</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <form method="post" id="formConfirmarEliminarCliente" action="">
+        <input type="hidden" name="confirm_text" id="confirmDeleteClienteValue" value="">
+        {% csrf_token %}
+        <div class="modal-body">
+          <div class="alert alert-warning" role="alert">
+            Esta acción eliminará el cliente y sus pedidos asociados.
+          </div>
+          <ul class="mb-3">
+            <li>Cliente: <strong id="confirmDeleteClienteNombre">-</strong></li>
+            <li>Pedidos afectados: <strong id="confirmDeleteClientePedidos">0</strong></li>
+          </ul>
+          <label for="confirmDeleteClienteText" class="form-label">
+            Escribe <strong>ELIMINAR</strong> para confirmar
+          </label>
+          <input
+            type="text"
+            class="form-control"
+            id="confirmDeleteClienteText"
+            autocomplete="off"
+            placeholder="ELIMINAR"
+            required
+          >
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+          <button type="submit" class="btn btn-danger" id="confirmDeleteClienteButton" disabled>Eliminar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  var confirmModalElement = document.getElementById('modalConfirmarEliminarCliente');
+  if (!confirmModalElement) {
+    return;
+  }
+
+  var confirmModal = bootstrap.Modal.getOrCreateInstance(confirmModalElement);
+  var confirmForm = document.getElementById('formConfirmarEliminarCliente');
+  var confirmInput = document.getElementById('confirmDeleteClienteText');
+  var confirmValue = document.getElementById('confirmDeleteClienteValue');
+  var confirmButton = document.getElementById('confirmDeleteClienteButton');
+  var nombreLabel = document.getElementById('confirmDeleteClienteNombre');
+  var pedidosLabel = document.getElementById('confirmDeleteClientePedidos');
+
+  var sourceModalToReopen = null;
+  var reopenSourceOnClose = false;
+
+  var resetConfirmState = function() {
+    if (confirmForm) {
+      confirmForm.action = '';
+    }
+    if (confirmInput) {
+      confirmInput.value = '';
+    }
+    if (confirmValue) {
+      confirmValue.value = '';
+    }
+    if (confirmButton) {
+      confirmButton.disabled = true;
+    }
+    if (nombreLabel) {
+      nombreLabel.textContent = '-';
+    }
+    if (pedidosLabel) {
+      pedidosLabel.textContent = '0';
+    }
+  };
+
+  var updateConfirmGate = function() {
+    if (!confirmInput || !confirmButton || !confirmValue) {
+      return;
+    }
+    var isValid = confirmInput.value.trim().toUpperCase() === 'ELIMINAR';
+    confirmButton.disabled = !isValid;
+    confirmValue.value = isValid ? 'ELIMINAR' : '';
+  };
+
+  document.querySelectorAll('.form-eliminar-cliente').forEach(function(formEliminar) {
+    formEliminar.addEventListener('submit', function(event) {
+      var impactTotal = parseInt(formEliminar.dataset.impactTotal || '0', 10);
+      if (Number.isNaN(impactTotal) || impactTotal <= 0) {
+        return;
+      }
+
+      event.preventDefault();
+      reopenSourceOnClose = true;
+
+      if (confirmForm) {
+        confirmForm.action = formEliminar.action;
+      }
+      if (nombreLabel) {
+        nombreLabel.textContent = formEliminar.dataset.clienteNombre || '-';
+      }
+      if (pedidosLabel) {
+        pedidosLabel.textContent = formEliminar.dataset.impactPedidos || '0';
+      }
+
+      var sourceModalId = formEliminar.dataset.sourceModalId;
+      sourceModalToReopen = sourceModalId ? document.getElementById(sourceModalId) : null;
+      if (sourceModalToReopen) {
+        bootstrap.Modal.getOrCreateInstance(sourceModalToReopen).hide();
+      }
+
+      updateConfirmGate();
+      confirmModal.show();
+    });
+  });
+
+  if (confirmInput) {
+    confirmInput.addEventListener('input', updateConfirmGate);
+  }
+
+  if (confirmForm) {
+    confirmForm.addEventListener('submit', function() {
+      reopenSourceOnClose = false;
+    });
+  }
+
+  confirmModalElement.addEventListener('hidden.bs.modal', function() {
+    var modalToReopen = sourceModalToReopen;
+    resetConfirmState();
+    if (reopenSourceOnClose && modalToReopen) {
+      bootstrap.Modal.getOrCreateInstance(modalToReopen).show();
+    }
+  });
+});
+</script>

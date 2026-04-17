@@ -1,0 +1,215 @@
+{% extends 'baseAdmin.html' %}
+{% load static %}
+
+<!-- Titulo de la Web -->
+{% block title %} Trabajadores {% endblock %}
+
+<!-- Contenido de la Web -->
+{% block content %}
+<section class="admin-module-wrap py-4">
+<div class="container-fluid">
+    <div class="admin-module-hero mb-4">
+        <div>
+            <p class="admin-module-overline mb-2">Equipo</p>
+            <h1 class="mb-1">Panel de trabajadores</h1>
+            <p class="mb-0">Administra roles, estado de cuentas y acceso operativo del personal.</p>
+        </div>
+        <div class="admin-module-actions">
+            <button type="button" class="btn btn-success" data-bs-toggle="modal" data-bs-target="#modalRegistrarTrabajador">Registrar trabajador</button>
+            <button type="button" class="btn btn-light" data-bs-toggle="modal" data-bs-target="#modalRoles">Administrar roles</button>
+        </div>
+    </div>
+    <div class="card border-0 shadow-sm mb-3 admin-module-filter-card">
+        <div class="card-body">
+            <form method="get" class="row g-2 align-items-end">
+                <div class="col-md-5">
+                    <label for="filtroTrabajadorQ" class="form-label">Buscar</label>
+                    <input type="text" class="form-control" id="filtroTrabajadorQ" name="filtro_q" value="{{ filtro_q }}" placeholder="Nombre, email o RUN">
+                </div>
+                <div class="col-md-3">
+                    <label for="filtroTrabajadorRol" class="form-label">Rol</label>
+                    <select class="form-select" id="filtroTrabajadorRol" name="filtro_rol_id">
+                        <option value="">Todos</option>
+                        {% for rol in roles %}
+                        <option value="{{ rol.id }}" {% if filtro_rol_id == rol.id|stringformat:'s' %}selected{% endif %}>{{ rol.nombre }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label for="filtroTrabajadorEstado" class="form-label">Estado</label>
+                    <select class="form-select" id="filtroTrabajadorEstado" name="filtro_estado">
+                        <option value="" {% if not filtro_estado %}selected{% endif %}>Todos</option>
+                        <option value="activos" {% if filtro_estado == 'activos' %}selected{% endif %}>Activos</option>
+                        <option value="inactivos" {% if filtro_estado == 'inactivos' %}selected{% endif %}>Inactivos</option>
+                    </select>
+                </div>
+                <div class="col-md-2 d-grid">
+                    <button type="submit" class="btn btn-outline-primary">Aplicar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm admin-module-table-card">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-striped mb-0">
+                    <thead>
+                        <tr>
+                            <th>Nombre</th>
+                            <th>Email</th>
+                            <th>RUN</th>
+                            <th>Activo</th>
+                            <th>Rol</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for trabajador in trabajadores %}
+                        <tr class="{% if not trabajador.activo %}table-secondary text-muted{% endif %}">
+                            <td>{{ trabajador.nombre }}</td>
+                            <td>{{ trabajador.email }}</td>
+                            <td>{{ trabajador.run }}</td>
+                            <td>
+                                {% if trabajador.activo %}
+                                    <span class="badge text-bg-success">Activo</span>
+                                {% else %}
+                                    <span class="badge text-bg-secondary">Inactivo</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ trabajador.rol }}</td>
+                            <td>
+                                {% if trabajador.activo %}
+                                <form method="post" action="{% url 'admin_cambiar_estado_trabajador' trabajador.id %}" class="d-inline">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="accion" value="desactivar">
+                                    <button type="submit" class="btn btn-secondary btn-sm me-1">Desactivar</button>
+                                </form>
+                                <button type="button" class="btn btn-warning btn-sm me-1" data-bs-toggle="modal" data-bs-target="#modalEditarTrabajador{{ trabajador.id }}">
+                                    Editar
+                                </button>
+                                <button type="button" class="btn btn-danger btn-sm" data-bs-toggle="modal" data-bs-target="#modalEliminarTrabajador{{ trabajador.id }}">
+                                    Eliminar
+                                </button>
+                                {% else %}
+                                <form method="post" action="{% url 'admin_cambiar_estado_trabajador' trabajador.id %}" class="d-inline">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="accion" value="activar">
+                                    <button type="submit" class="btn btn-success btn-sm">Activar</button>
+                                </form>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+</section>
+<!-- Modal registrar trabajador -->
+{% include 'modal_registrarTrabajador.html' %}
+<!-- Modal roles -->
+{% include 'modal_roles.html' %}
+<!-- Modales de edición y eliminación por cada trabajador -->
+{% for trabajador in trabajadores %}
+    {% include 'modal_editarTrabajador.html' with trabajador=trabajador %}
+    {% include 'modal_eliminarTrabajador.html' with trabajador=trabajador %}
+{% endfor %}
+{% include 'modal_confirmarEliminarTrabajador.html' %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    function formatRun(value) {
+        var raw = (value || '').toUpperCase();
+        var compact = raw.replace(/[^0-9K]/g, '');
+        if (compact.length <= 1) {
+            return compact;
+        }
+
+        var body = compact.slice(0, -1);
+        var dv = compact.slice(-1);
+        var reversed = body.split('').reverse().join('');
+        var chunks = reversed.match(/.{1,3}/g) || [];
+        var formattedBody = chunks.map(function (chunk) {
+            return chunk.split('').reverse().join('');
+        }).reverse().join('.');
+
+        return formattedBody + '-' + dv;
+    }
+
+    var runInputs = document.querySelectorAll('input[name="run"]');
+    runInputs.forEach(function (input) {
+        if (!input.placeholder) {
+            input.placeholder = '12.345.678-5';
+        }
+
+        input.addEventListener('input', function () {
+            input.value = formatRun(input.value);
+        });
+
+        input.addEventListener('blur', function () {
+            input.value = formatRun(input.value);
+        });
+    });
+
+    function buildSuggestedEmailFromName(nameValue) {
+        var normalized = (nameValue || '')
+            .toLowerCase()
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .replace(/[^a-z0-9]+/g, '.')
+            .replace(/\.+/g, '.')
+            .replace(/^\.|\.$/g, '');
+
+        if (!normalized) {
+            return '';
+        }
+        return normalized + '@newensur.cl';
+    }
+
+    var registerForm = document.getElementById('formRegistrarTrabajador');
+    if (!registerForm) {
+        return;
+    }
+
+    var nombreInput = registerForm.querySelector('input[name="nombre"]');
+    var emailInput = registerForm.querySelector('input[name="email"]');
+    if (!nombreInput || !emailInput) {
+        return;
+    }
+
+    var lastAutoEmail = '';
+    var currentEmailValue = (emailInput.value || '').trim().toLowerCase();
+    if (currentEmailValue.endsWith('@newensur.cl')) {
+        lastAutoEmail = currentEmailValue;
+    }
+
+    function canAutoFillEmail() {
+        var current = (emailInput.value || '').trim().toLowerCase();
+        return !current || current === lastAutoEmail;
+    }
+
+    function tryAutofillEmail() {
+        if (!canAutoFillEmail()) {
+            return;
+        }
+
+        var suggestion = buildSuggestedEmailFromName(nombreInput.value);
+        if (!suggestion) {
+            return;
+        }
+
+        emailInput.value = suggestion;
+        lastAutoEmail = suggestion;
+    }
+
+    nombreInput.addEventListener('input', tryAutofillEmail);
+    nombreInput.addEventListener('blur', tryAutofillEmail);
+    tryAutofillEmail();
+});
+</script>
+{% endblock %}

@@ -1,0 +1,30 @@
+# Django
+*.pyc
+__pycache__/
+/static/
+/media/
+.env
+.env.*
+!.env.example
+*.sqlite3
+db.sqlite3
+staticfiles/
+backups/
+docs/
+*.zip
+# VSCode
+.vscode/
+# Entorno virtual
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+# Archivos de sistema
+.DS_Store
+Thumbs.db
+# Archivos de configuración
+*.log
+*.pot
+*.mo
+# Archivos de migración
+migrations/*/__pycache__/

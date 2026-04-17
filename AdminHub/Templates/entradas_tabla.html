@@ -1,0 +1,22 @@
+{% for row in entradas_recientes %}
+<tr>
+    <td>{{ row.entrada.fecha|date:'d/m/Y H:i' }}</td>
+    <td>{{ row.entrada.proveedor.nombre }}</td>
+    <td>{{ row.entrada.bodega_destino.nombre }}</td>
+    <td>{{ row.entrada.recepcionado_por.nombre }}</td>
+    <td>{{ row.entrada.tipo_documento }} #{{ row.entrada.numero_documento }}</td>
+    <td>
+        {% for detalle in row.detalles %}
+            <div>{{ detalle.producto.nombre }} x {{ detalle.cantidad }} ($ {{ detalle.costo_unitario }})</div>
+        {% empty %}
+            <div class="text-muted">Sin detalle</div>
+        {% endfor %}
+    </td>
+    <td>{{ row.total_unidades }}</td>
+    <td>$ {{ row.total_costo }}</td>
+</tr>
+{% empty %}
+<tr>
+    <td colspan="8" class="text-center">Aun no hay entradas registradas.</td>
+</tr>
+{% endfor %}

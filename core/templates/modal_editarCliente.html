@@ -1,0 +1,59 @@
+<div class="modal fade" id="modalEditarCliente{{ cliente.id }}" tabindex="-1" aria-labelledby="modalEditarClienteLabel{{ cliente.id }}" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="modalEditarClienteLabel{{ cliente.id }}">Editar Cliente</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <form method="post" action="{% url 'admin_editar_cliente' cliente.id %}">
+        <div class="modal-body">
+          {% csrf_token %}
+
+          <div class="mb-3">
+            <label for="{{ cliente.form.run.id_for_label }}" class="form-label">{{ cliente.form.run.label }}</label>
+            {{ cliente.form.run }}
+            {% for error in cliente.form.run.errors %}
+              <div class="invalid-feedback d-block">{{ error }}</div>
+            {% endfor %}
+          </div>
+
+          <div class="mb-3">
+            <label for="{{ cliente.form.nombre.id_for_label }}" class="form-label">{{ cliente.form.nombre.label }}</label>
+            {{ cliente.form.nombre }}
+            {% for error in cliente.form.nombre.errors %}
+              <div class="invalid-feedback d-block">{{ error }}</div>
+            {% endfor %}
+          </div>
+
+          <div class="mb-3">
+            <label for="{{ cliente.form.contacto.id_for_label }}" class="form-label">{{ cliente.form.contacto.label }}</label>
+            {{ cliente.form.contacto }}
+            {% for error in cliente.form.contacto.errors %}
+              <div class="invalid-feedback d-block">{{ error }}</div>
+            {% endfor %}
+          </div>
+
+          <div class="mb-3">
+            <label for="{{ cliente.form.telefono.id_for_label }}" class="form-label">{{ cliente.form.telefono.label }}</label>
+            {{ cliente.form.telefono }}
+            {% for error in cliente.form.telefono.errors %}
+              <div class="invalid-feedback d-block">{{ error }}</div>
+            {% endfor %}
+          </div>
+
+          <div class="mb-3">
+            <label for="{{ cliente.form.email.id_for_label }}" class="form-label">{{ cliente.form.email.label }}</label>
+            {{ cliente.form.email }}
+            {% for error in cliente.form.email.errors %}
+              <div class="invalid-feedback d-block">{{ error }}</div>
+            {% endfor %}
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Guardar cambios</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>

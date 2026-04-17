@@ -1,0 +1,153 @@
+<div class="modal fade" id="modalConfirmarEliminarTrabajador" tabindex="-1" aria-labelledby="modalConfirmarEliminarTrabajadorLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="modalConfirmarEliminarTrabajadorLabel">Confirmar eliminación de trabajador</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <form method="post" id="formConfirmarEliminarTrabajador" action="">
+        <input type="hidden" name="confirm_text" id="confirmDeleteTrabajadorValue" value="">
+        {% csrf_token %}
+        <div class="modal-body">
+          <div class="alert alert-warning" role="alert">
+            Esta acción eliminará el trabajador y los registros asociados.
+          </div>
+          <ul class="mb-3">
+            <li>Trabajador: <strong id="confirmDeleteTrabajadorNombre">-</strong></li>
+            <li>Entradas afectadas: <strong id="confirmDeleteTrabajadorEntradas">0</strong></li>
+            <li>Salidas afectadas: <strong id="confirmDeleteTrabajadorSalidas">0</strong></li>
+            <li>Pedidos afectados: <strong id="confirmDeleteTrabajadorPedidos">0</strong></li>
+          </ul>
+          <label for="confirmDeleteTrabajadorText" class="form-label">
+            Escribe <strong>ELIMINAR</strong> para confirmar
+          </label>
+          <input
+            type="text"
+            class="form-control"
+            id="confirmDeleteTrabajadorText"
+            autocomplete="off"
+            placeholder="ELIMINAR"
+            required
+          >
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+          <button type="submit" class="btn btn-danger" id="confirmDeleteTrabajadorButton" disabled>Eliminar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  var confirmModalElement = document.getElementById('modalConfirmarEliminarTrabajador');
+  var confirmModal = bootstrap.Modal.getOrCreateInstance(confirmModalElement);
+  var confirmForm = document.getElementById('formConfirmarEliminarTrabajador');
+  var confirmInput = document.getElementById('confirmDeleteTrabajadorText');
+  var confirmValue = document.getElementById('confirmDeleteTrabajadorValue');
+  var confirmButton = document.getElementById('confirmDeleteTrabajadorButton');
+  var nombreLabel = document.getElementById('confirmDeleteTrabajadorNombre');
+  var entradasLabel = document.getElementById('confirmDeleteTrabajadorEntradas');
+  var salidasLabel = document.getElementById('confirmDeleteTrabajadorSalidas');
+  var pedidosLabel = document.getElementById('confirmDeleteTrabajadorPedidos');
+
+  var sourceModalToReopen = null;
+  var reopenSourceOnClose = false;
+
+  var resetConfirmState = function() {
+    if (confirmForm) {
+      confirmForm.action = '';
+    }
+    if (confirmInput) {
+      confirmInput.value = '';
+    }
+    if (confirmValue) {
+      confirmValue.value = '';
+    }
+    if (confirmButton) {
+      confirmButton.disabled = true;
+    }
+    if (nombreLabel) {
+      nombreLabel.textContent = '-';
+    }
+    if (entradasLabel) {
+      entradasLabel.textContent = '0';
+    }
+    if (salidasLabel) {
+      salidasLabel.textContent = '0';
+    }
+    if (pedidosLabel) {
+      pedidosLabel.textContent = '0';
+    }
+    sourceModalToReopen = null;
+  };
+
+  var updateConfirmGate = function() {
+    if (!confirmInput || !confirmButton || !confirmValue) {
+      return;
+    }
+    var isValid = confirmInput.value.trim().toUpperCase() === 'ELIMINAR';
+    confirmButton.disabled = !isValid;
+    confirmValue.value = isValid ? 'ELIMINAR' : '';
+  };
+
+  document.querySelectorAll('.form-eliminar-trabajador').forEach(function(formEliminar) {
+    formEliminar.addEventListener('submit', function(event) {
+      var impactTotal = parseInt(formEliminar.dataset.impactTotal || '0', 10);
+      if (Number.isNaN(impactTotal) || impactTotal <= 0) {
+        return;
+      }
+
+      event.preventDefault();
+      reopenSourceOnClose = true;
+
+      if (confirmForm) {
+        confirmForm.action = formEliminar.action;
+      }
+      if (nombreLabel) {
+        nombreLabel.textContent = formEliminar.dataset.trabajadorNombre || '-';
+      }
+      if (entradasLabel) {
+        entradasLabel.textContent = formEliminar.dataset.impactEntradas || '0';
+      }
+      if (salidasLabel) {
+        salidasLabel.textContent = formEliminar.dataset.impactSalidas || '0';
+      }
+      if (pedidosLabel) {
+        pedidosLabel.textContent = formEliminar.dataset.impactPedidos || '0';
+      }
+
+      var sourceModalId = formEliminar.dataset.sourceModalId;
+      sourceModalToReopen = sourceModalId ? document.getElementById(sourceModalId) : null;
+      if (sourceModalToReopen) {
+        var sourceModalInstance = bootstrap.Modal.getOrCreateInstance(sourceModalToReopen);
+        sourceModalInstance.hide();
+      }
+
+      updateConfirmGate();
+      confirmModal.show();
+    });
+  });
+
+  if (confirmInput) {
+    confirmInput.addEventListener('input', updateConfirmGate);
+  }
+
+  if (confirmForm) {
+    confirmForm.addEventListener('submit', function() {
+      reopenSourceOnClose = false;
+    });
+  }
+
+  if (confirmModalElement) {
+    confirmModalElement.addEventListener('hidden.bs.modal', function() {
+      var modalToReopen = sourceModalToReopen;
+      resetConfirmState();
+      if (reopenSourceOnClose && modalToReopen) {
+        bootstrap.Modal.getOrCreateInstance(modalToReopen).show();
+      }
+    });
+  }
+});
+</script>

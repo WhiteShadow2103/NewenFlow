@@ -1,0 +1,119 @@
+<!-- Modal para administrar bodegas (solo admin) -->
+<div class="modal fade" id="modalGestionarBodegas" tabindex="-1" aria-labelledby="modalGestionarBodegasLabel" aria-hidden="true">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="modalGestionarBodegasLabel">Administrar Bodegas</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <!-- Mensajes de éxito/error -->
+        {% if modal_bodegas_message %}
+          <div class="alert alert-{{ modal_bodegas_tag }} alert-dismissible fade show" role="alert" id="modalBodegasAlert">
+            {{ modal_bodegas_message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+          </div>
+          <script>
+            setTimeout(function() {
+              var alert = document.getElementById('modalBodegasAlert');
+              if (alert) {
+                var bsAlert = bootstrap.Alert.getOrCreateInstance(alert);
+                bsAlert.close();
+              }
+            }, 3500);
+          </script>
+        {% endif %}
+        <!-- Formulario para crear bodega -->
+        <form method="post" action="{% url 'admin_crear_bodega' %}">
+          {% csrf_token %}
+          <div class="mb-3">
+            <label for="nombreBodega" class="form-label">Nombre</label>
+            <input type="text" class="form-control" id="nombreBodega" name="nombre" required>
+          </div>
+          <div class="mb-3">
+            <label for="ubicacionBodega" class="form-label">Ubicación</label>
+            <input type="text" class="form-control" id="ubicacionBodega" name="ubicacion" required>
+          </div>
+          <div class="mb-3">
+            <label for="tipoBodega" class="form-label">Tipo</label>
+            <input type="text" class="form-control" id="tipoBodega" name="tipo_bodega" required>
+          </div>
+          <button type="submit" class="btn btn-success">Crear bodega</button>
+        </form>
+        <hr>
+        <h6>Bodegas existentes:</h6>
+        <table class="table table-bordered table-sm">
+          <thead>
+            <tr>
+              <th>Nombre</th>
+              <th>Ubicación</th>
+              <th>Tipo</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for bodega in bodegas %}
+            <tr>
+              <td>{{ bodega.nombre }}</td>
+              <td>{{ bodega.ubicacion }}</td>
+              <td>{{ bodega.tipo_bodega }}</td>
+              <td>
+                <!-- Botón editar -->
+                <button type="button" class="btn btn-warning btn-sm" data-bs-toggle="modal" data-bs-target="#modalEditarBodega{{ bodega.id }}">
+                  <i class="bi bi-pencil"></i> Editar
+                </button>
+                <!-- Botón eliminar -->
+                <form method="post" action="{% url 'admin_eliminar_bodega' bodega.id %}" style="display:inline;">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-danger btn-sm">Eliminar</button>
+                </form>
+              </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="4">No hay bodegas registradas.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+
+        {% if confirm_bodega_id and confirm_bodega_impact %}
+          <div class="card border-danger mb-3 mt-3">
+            <div class="card-header bg-danger text-white d-flex align-items-center">
+              <i class="bi bi-exclamation-triangle-fill me-2" style="font-size:1.5rem;"></i>
+              Confirmación requerida
+            </div>
+            <div class="card-body">
+              <p class="card-text text-danger fw-bold">
+                Vas a eliminar la bodega <span class="fw-bold">{{ confirm_bodega_nombre }}</span> junto con sus datos asociados.
+              </p>
+              <ul class="mb-3">
+                <li>Stock: {{ confirm_bodega_impact.stock_count }}</li>
+                <li>Entradas: {{ confirm_bodega_impact.entradas_count }}</li>
+                <li>Salidas: {{ confirm_bodega_impact.salidas_count }}</li>
+                <li>Pedidos: {{ confirm_bodega_impact.pedidos_count }}</li>
+              </ul>
+              <form method="post" action="{% url 'admin_eliminar_bodega' confirm_bodega_id %}" class="mb-2">
+                {% csrf_token %}
+                <input type="hidden" name="confirm" value="1">
+                <button type="submit" class="btn btn-danger w-100 mb-2">
+                  <i class="bi bi-trash"></i> Sí, eliminar bodega y datos asociados
+                </button>
+              </form>
+              <a href="?modal_bodegas_open=1" class="btn btn-secondary w-100">
+                <i class="bi bi-x-circle"></i> Cancelar
+              </a>
+            </div>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+{% if modal_bodegas_open %}
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+    var modal = new bootstrap.Modal(document.getElementById('modalGestionarBodegas'));
+    modal.show();
+  });
+</script>
+{% endif %}

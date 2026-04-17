@@ -1,0 +1,121 @@
+{% extends 'baseAdmin.html' %}
+{% load static %}
+
+<!-- Titulo de la Web -->
+{% block title %} Bodegas {% endblock %}
+
+<!-- Contenido de la Web -->
+{% block content %}
+<section class="admin-module-wrap py-4">
+<div class="container-fluid">
+    <div class="admin-module-hero mb-4">
+        <div>
+            <p class="admin-module-overline mb-2">Inventario</p>
+            <h1 class="mb-1">Panel de productos por bodega</h1>
+            <p class="mb-0">Administra stock, altas de productos y transferencias entre bodegas.</p>
+        </div>
+        <div class="admin-module-actions">
+            <button type="button" class="btn btn-light" data-bs-toggle="modal" data-bs-target="#modalGestionarBodegas">
+                Administrar bodegas
+            </button>
+            <button type="button" class="btn btn-success" data-bs-toggle="modal" data-bs-target="#modalAgregarProducto">
+                Ingresar producto
+            </button>
+            <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modalTransferirProducto">
+                Transferir producto
+            </button>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm mb-3 admin-module-filter-card">
+        <div class="card-body">
+            <form method="get" class="row g-2 align-items-end">
+                <div class="col-md-4">
+                    <label for="filtroBodega" class="form-label">Filtrar por bodega</label>
+                    <select class="form-select" id="filtroBodega" name="filtro_bodega_id">
+                        <option value="">Todas</option>
+                        {% for bodega in bodegas %}
+                        <option value="{{ bodega.id }}" {% if filtro_bodega_id == bodega.id|stringformat:'s' %}selected{% endif %}>{{ bodega.nombre }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label for="filtroProducto" class="form-label">Buscar producto/SKU</label>
+                    <input type="text" class="form-control" id="filtroProducto" name="filtro_q" value="{{ filtro_q }}" placeholder="Ej: SKU-001 o Nombre de Producto">
+                </div>
+                <div class="col-md-2 d-grid">
+                    <button type="submit" class="btn btn-outline-primary">Aplicar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm admin-module-table-card">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-striped mb-0">
+                    <thead>
+                        <tr>
+                            <th>SKU</th>
+                            <th>Producto</th>
+                            <th>Categoría</th>
+                            <th>Unidad</th>
+                            <th>Bodega</th>
+                            <th>Stock</th>
+                        </tr>
+                    </thead>
+                    <tbody id="productosTableBody">
+                        {% include 'productos_tabla.html' %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm admin-module-table-card mt-4">
+        <div class="card-header bg-white">
+            <h5 class="mb-0">Entradas recientes a bodega</h5>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-striped mb-0">
+                    <thead>
+                        <tr>
+                            <th>Fecha</th>
+                            <th>Proveedor</th>
+                            <th>Bodega</th>
+                            <th>Recepcionado por</th>
+                            <th>Documento</th>
+                            <th>Detalle</th>
+                            <th>Total unidades</th>
+                            <th>Costo total</th>
+                        </tr>
+                    </thead>
+                    <tbody id="entradasTableBody">
+                        {% include 'entradas_tabla.html' %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+</section>
+<!-- Incluir el modal reutilizable -->
+{% include 'modal_registrarBodega.html' %}
+<!-- Modales reutilizables para productos -->
+{% include 'modal_editarProducto.html' %}
+{% include 'modal_eliminarProducto.html' %}
+{% include 'modal_agregarProducto.html' %}
+{% include 'modal_transferirProducto.html' %}
+<!-- Modales de edición y eliminación por cada bodega -->
+{% for bodega in bodegas %}
+    {% include 'modal_editarBodega.html' with bodega=bodega %}
+    {% include 'modal_eliminarBodega.html' with bodega=bodega %}
+{% endfor %}
+{% include 'modal_gestionarBodegas.html' %}
+{% endblock %}
+
+<!-- Incluir el JS del modal -->
+{% block extra_js %}
+<script src="{% static 'JS/modal.js' %}"></script>
+{% endblock %}

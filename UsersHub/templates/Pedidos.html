@@ -1,0 +1,116 @@
+{% extends 'base.html' %}
+
+{% block title %} Pedidos {% endblock %}
+
+{% block content %}
+<section class="admin-module-wrap py-4">
+<div class="container-fluid">
+    <div class="admin-module-hero mb-4">
+        <div>
+            <p class="admin-module-overline mb-2">Operacion comercial</p>
+            <h1 class="mb-1">Pedidos</h1>
+            <p class="mb-0">Gestiona estados operativos de pedidos asociados a tus ventas.</p>
+        </div>
+    </div>
+
+    <div class="card mt-3 border-0 shadow-sm admin-module-filter-card">
+        <div class="card-body">
+            <p class="text-muted small mb-2">Alcance inicial: <strong>Todos</strong> para roles de supervision/bodega y <strong>Mis pedidos</strong> para roles comerciales sin alcance global.</p>
+            <form method="get" class="row g-2 align-items-end">
+                {% if can_view_all_pedidos %}
+                <div class="col-md-2">
+                    <label for="filtroScope" class="form-label">Alcance</label>
+                    <select class="form-select" id="filtroScope" name="scope">
+                        {% if can_use_mine_scope %}
+                        <option value="mine" {% if scope == 'mine' %}selected{% endif %}>Mis pedidos</option>
+                        {% endif %}
+                        <option value="all" {% if scope == 'all' %}selected{% endif %}>Todos</option>
+                    </select>
+                </div>
+                {% else %}
+                <input type="hidden" name="scope" value="mine">
+                {% endif %}
+                <div class="col-md-4">
+                    <label for="filtroEstado" class="form-label">Estado</label>
+                    <select class="form-select" id="filtroEstado" name="filtro_estado">
+                        <option value="">Todos</option>
+                        {% for estado in estados_disponibles %}
+                        <option value="{{ estado }}" {% if filtro_estado == estado %}selected{% endif %}>{{ estado }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label for="filtroQ" class="form-label">Buscar</label>
+                    <input type="text" class="form-control" id="filtroQ" name="filtro_q" value="{{ filtro_q }}" placeholder="ID pedido o cliente">
+                </div>
+                <div class="col-md-2 d-grid">
+                    <button type="submit" class="btn btn-outline-primary">Aplicar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm admin-module-panel mt-3">
+        <div class="card-header">Pedidos recientes</div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-striped mb-0 align-middle">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Fecha</th>
+                            <th>Cliente</th>
+                            <th>Bodega</th>
+                            <th>Estado</th>
+                            <th>Detalle</th>
+                            <th>Total</th>
+                            <th>Gestion</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in pedidos %}
+                        <tr>
+                            <td>#{{ row.pedido.id }}</td>
+                            <td>{{ row.pedido.fecha|date:'d/m/Y H:i' }}</td>
+                            <td>{{ row.pedido.cliente.nombre }}</td>
+                            <td>{{ row.pedido.bodega_origen.nombre }}</td>
+                            <td><span class="badge text-bg-secondary">{{ row.pedido.estado }}</span></td>
+                            <td>
+                                {% for detalle in row.detalles %}
+                                <div>{{ detalle.producto.nombre }} x {{ detalle.cantidad }}</div>
+                                {% empty %}
+                                <div class="text-muted">Sin detalle</div>
+                                {% endfor %}
+                            </td>
+                            <td>$ {{ row.subtotal }}</td>
+                            <td>
+                                {% if row.can_manage_state %}
+                                <form method="post" class="d-flex gap-2">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="cambiar_estado">
+                                    <input type="hidden" name="pedido_id" value="{{ row.pedido.id }}">
+                                    <select class="form-select form-select-sm" name="nuevo_estado" aria-label="Estado pedido {{ row.pedido.id }}">
+                                        {% for estado in row.allowed_states %}
+                                        <option value="{{ estado }}" {% if row.pedido.estado == estado %}selected{% endif %}>{{ estado }}</option>
+                                        {% endfor %}
+                                    </select>
+                                    <button type="submit" class="btn btn-sm btn-outline-primary">Guardar</button>
+                                </form>
+                                {% else %}
+                                <span class="text-muted small">Sin permisos</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="8" class="text-center">No hay pedidos para los filtros aplicados.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+</section>
+{% endblock %}

@@ -1,0 +1,29 @@
+<!-- Modal reutilizable para editar una bodega -->
+<div class="modal fade" id="modalEditarBodega{{ bodega.id }}" tabindex="-1" aria-labelledby="modalEditarBodegaLabel{{ bodega.id }}" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="modalEditarBodegaLabel{{ bodega.id }}">Editar Bodega</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <form method="post" action="{% url 'admin_editar_bodega' bodega.id %}">
+          {% csrf_token %}
+          <div class="mb-3">
+            <label for="nombreBodegaEdit{{ bodega.id }}" class="form-label">Nombre</label>
+            <input type="text" class="form-control" id="nombreBodegaEdit{{ bodega.id }}" name="nombre" value="{{ bodega.nombre }}" required>
+          </div>
+          <div class="mb-3">
+            <label for="ubicacionBodegaEdit{{ bodega.id }}" class="form-label">Ubicación</label>
+            <input type="text" class="form-control" id="ubicacionBodegaEdit{{ bodega.id }}" name="ubicacion" value="{{ bodega.ubicacion }}" required>
+          </div>
+          <div class="mb-3">
+            <label for="tipoBodegaEdit{{ bodega.id }}" class="form-label">Tipo</label>
+            <input type="text" class="form-control" id="tipoBodegaEdit{{ bodega.id }}" name="tipo_bodega" value="{{ bodega.tipo_bodega }}" required>
+          </div>
+          <button type="submit" class="btn btn-primary">Guardar cambios</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>

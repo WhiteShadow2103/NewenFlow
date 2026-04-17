@@ -1,0 +1,71 @@
+<!-- Modal reutilizable para editar trabajador -->
+<div class="modal fade" id="modalEditarTrabajador{{ trabajador.id }}" tabindex="-1" aria-labelledby="modalEditarTrabajadorLabel{{ trabajador.id }}" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="modalEditarTrabajadorLabel{{ trabajador.id }}">Editar Trabajador</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <form method="post" action="{% url 'admin_editar_trabajador' trabajador.id %}">
+        <div class="modal-body">
+          {% csrf_token %}
+
+          <div class="mb-3">
+            <label for="{{ trabajador.form.nombre.id_for_label }}" class="form-label">{{ trabajador.form.nombre.label }}</label>
+            {{ trabajador.form.nombre }}
+            {% for error in trabajador.form.nombre.errors %}
+              <div class="invalid-feedback d-block">{{ error }}</div>
+            {% endfor %}
+          </div>
+
+          <div class="mb-3">
+            <label for="{{ trabajador.form.email.id_for_label }}" class="form-label">{{ trabajador.form.email.label }}</label>
+            {{ trabajador.form.email }}
+            {% for error in trabajador.form.email.errors %}
+              <div class="invalid-feedback d-block">{{ error }}</div>
+            {% endfor %}
+          </div>
+
+          <div class="mb-3">
+            <label for="{{ trabajador.form.run.id_for_label }}" class="form-label">{{ trabajador.form.run.label }}</label>
+            {{ trabajador.form.run }}
+            {% for error in trabajador.form.run.errors %}
+              <div class="invalid-feedback d-block">{{ error }}</div>
+            {% endfor %}
+          </div>
+
+          <div class="mb-3">
+            <label for="{{ trabajador.form.password.id_for_label }}" class="form-label">{{ trabajador.form.password.label }}</label>
+            {{ trabajador.form.password }}
+            {% if trabajador.form.password.help_text %}
+              <div class="form-text">{{ trabajador.form.password.help_text }}</div>
+            {% endif %}
+            {% for error in trabajador.form.password.errors %}
+              <div class="invalid-feedback d-block">{{ error }}</div>
+            {% endfor %}
+          </div>
+
+          <div class="mb-3">
+            <label for="{{ trabajador.form.rol.id_for_label }}" class="form-label">{{ trabajador.form.rol.label }}</label>
+            {{ trabajador.form.rol }}
+            {% for error in trabajador.form.rol.errors %}
+              <div class="invalid-feedback d-block">{{ error }}</div>
+            {% endfor %}
+          </div>
+
+          <div class="form-check mb-3">
+            {{ trabajador.form.activo }}
+            <label for="{{ trabajador.form.activo.id_for_label }}" class="form-check-label">{{ trabajador.form.activo.label }}</label>
+            {% for error in trabajador.form.activo.errors %}
+              <div class="invalid-feedback d-block">{{ error }}</div>
+            {% endfor %}
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Guardar cambios</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,38 @@
+<div class="modal fade" id="modalEliminarCliente{{ cliente.id }}" tabindex="-1" aria-labelledby="modalEliminarClienteLabel{{ cliente.id }}" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="modalEliminarClienteLabel{{ cliente.id }}">Eliminar Cliente</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <p>¿Está seguro de que desea eliminar al cliente <strong>{{ cliente.nombre }}</strong>?</p>
+        {% if cliente.impact.total > 0 %}
+          <div class="alert alert-warning" role="alert">
+            Este cliente tiene pedidos asociados. Se solicitará confirmación adicional.
+          </div>
+          <ul class="mb-3">
+            <li>Pedidos asociados: {{ cliente.impact.pedidos_count }}</li>
+          </ul>
+        {% endif %}
+        <form
+          method="post"
+          action="{% url 'admin_eliminar_cliente' cliente.id %}"
+          class="form-eliminar-cliente"
+          data-source-modal-id="modalEliminarCliente{{ cliente.id }}"
+          data-cliente-nombre="{{ cliente.nombre }}"
+          data-impact-total="{{ cliente.impact.total }}"
+          data-impact-pedidos="{{ cliente.impact.pedidos_count }}"
+        >
+          {% csrf_token %}
+          {% if cliente.impact.total > 0 %}
+            <button type="submit" class="btn btn-danger">Continuar</button>
+          {% else %}
+            <button type="submit" class="btn btn-danger">Eliminar</button>
+          {% endif %}
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>

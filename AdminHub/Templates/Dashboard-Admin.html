@@ -1,0 +1,547 @@
+{% extends 'baseAdmin.html' %}
+{% load static %}
+
+<!-- Titulo de la Web -->
+{% block title %} Dashboard {% endblock %}
+
+<!-- Contenido de la Web -->
+{% block content %}
+    <div class="container-fluid py-4 dashboard-page">
+        <div class="dashboard-hero mb-4">
+            <div>
+                <p class="dashboard-eyebrow mb-2">AdminHub analytics</p>
+                <h2 class="mb-1">Dashboard de ventas</h2>
+                <p class="text-muted mb-0">Resumen comercial de sala con filtros por fecha y bodega.</p>
+            </div>
+            <div class="dashboard-range-chip mt-3 mt-md-0">
+                <span>Periodo activo</span>
+                <strong>{{ dashboard_filters.fecha_desde }} a {{ dashboard_filters.fecha_hasta }}</strong>
+            </div>
+        </div>
+
+        <div class="card border-0 shadow-sm mb-4 dashboard-filter-card">
+            <div class="card-body">
+                <form id="dashboardFiltersForm" class="row g-3 align-items-end">
+                    <input type="hidden" id="dashboardQuickRange" name="quick_range" value="{{ dashboard_filters.quick_range|default:'' }}">
+                    <div class="col-md-3">
+                        <label for="dashboardFechaDesde" class="form-label">Desde</label>
+                        <input
+                            type="date"
+                            class="form-control"
+                            id="dashboardFechaDesde"
+                            name="fecha_desde"
+                            value="{{ dashboard_filters.fecha_desde }}"
+                        >
+                    </div>
+                    <div class="col-md-3">
+                        <label for="dashboardFechaHasta" class="form-label">Hasta</label>
+                        <input
+                            type="date"
+                            class="form-control"
+                            id="dashboardFechaHasta"
+                            name="fecha_hasta"
+                            value="{{ dashboard_filters.fecha_hasta }}"
+                        >
+                    </div>
+                    <div class="col-md-4">
+                        <label for="dashboardBodega" class="form-label">Bodega</label>
+                        <select class="form-select" id="dashboardBodega" name="bodega_id">
+                            <option value="">Todas</option>
+                            {% for bodega in bodegas %}
+                                <option value="{{ bodega.id }}" {% if dashboard_filters.bodega_id == bodega.id|stringformat:'s' %}selected{% endif %}>
+                                    {{ bodega.nombre }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-2 d-grid">
+                        <button type="submit" class="btn btn-primary dashboard-btn-primary">Aplicar</button>
+                    </div>
+                </form>
+                <div class="d-flex flex-wrap gap-2 mt-3">
+                    <button type="button" class="btn btn-sm btn-outline-secondary js-dashboard-range" data-range="today">Hoy</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary js-dashboard-range" data-range="7d">Ultimos 7 dias</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary js-dashboard-range" data-range="month">Mes actual</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary js-dashboard-range" data-range="quarter">Trimestre actual</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-3 mb-4">
+            <div class="col-12 col-md-6 col-xl-3">
+                <div class="card h-100 border-0 shadow-sm kpi-card kpi-card-sales">
+                    <div class="card-body d-flex flex-column">
+                        <h6 class="kpi-label mb-2">Total ventas</h6>
+                        <h3 class="mb-0 mt-auto" id="kpiTotalSalidas">{{ dashboard_kpis.total_salidas }}</h3>
+                        <small class="mt-2 text-muted" id="kpiDeltaSalidas">vs periodo anterior</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-12 col-md-6 col-xl-3">
+                <div class="card h-100 border-0 shadow-sm kpi-card kpi-card-units">
+                    <div class="card-body d-flex flex-column">
+                        <h6 class="kpi-label mb-2">Unidades vendidas</h6>
+                        <h3 class="mb-0 mt-auto" id="kpiTotalUnidades">{{ dashboard_kpis.total_unidades }}</h3>
+                        <small class="mt-2 text-muted" id="kpiDeltaUnidades">vs periodo anterior</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-12 col-md-6 col-xl-3">
+                <div class="card h-100 border-0 shadow-sm kpi-card kpi-card-revenue">
+                    <div class="card-body d-flex flex-column">
+                        <h6 class="kpi-label mb-2">Monto total</h6>
+                        <h3 class="mb-0 mt-auto" id="kpiTotalMonto">$ {{ dashboard_kpis.total_monto }}</h3>
+                        <small class="mt-2 text-muted" id="kpiDeltaMonto">vs periodo anterior</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-12 col-md-6 col-xl-3">
+                <div class="card h-100 border-0 shadow-sm kpi-card kpi-card-ticket">
+                    <div class="card-body d-flex flex-column">
+                        <h6 class="kpi-label mb-2">Ticket promedio</h6>
+                        <h3 class="mb-0 mt-auto" id="kpiTicketPromedio">$ {{ dashboard_kpis.ticket_promedio }}</h3>
+                        <small class="mt-2 text-muted" id="kpiDeltaTicket">vs periodo anterior</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-3 mb-4" id="dashboardAlertsWrap"></div>
+
+        <div class="row g-4">
+            <div class="col-12">
+                <div class="card border-0 shadow-sm dashboard-panel">
+                    <div class="card-body">
+                        <h5 class="card-title mb-3">Ventas por dia</h5>
+                        <div class="dashboard-chart-wrap dashboard-chart-wrap-lg">
+                            <canvas id="chartVentasDia"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-12 col-lg-6">
+                <div class="card border-0 shadow-sm h-100 dashboard-panel">
+                    <div class="card-body">
+                        <h5 class="card-title mb-3">Pedidos por estado</h5>
+                        <div class="dashboard-chart-wrap">
+                            <canvas id="chartPedidosEstado"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-12 col-lg-6">
+                <div class="card border-0 shadow-sm h-100 dashboard-panel">
+                    <div class="card-body">
+                        <h5 class="card-title mb-3">Unidades por tipo de movimiento</h5>
+                        <div class="dashboard-chart-wrap">
+                            <canvas id="chartMovimientosTipo"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-12 col-lg-6">
+                <div class="card border-0 shadow-sm dashboard-panel h-100">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <span>Alertas de stock</span>
+                        <strong id="alertasStockCount">0</strong>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-striped mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>Producto</th>
+                                        <th>Bodega</th>
+                                        <th>Stock</th>
+                                        <th>Estado</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tbodyAlertasStock">
+                                    <tr>
+                                        <td colspan="4" class="text-center">No hay alertas de stock para este periodo/filtro.</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-12 col-lg-6">
+                <div class="card border-0 shadow-sm dashboard-panel h-100">
+                    <div class="card-header">Movimientos recientes</div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-striped mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>Fecha</th>
+                                        <th>Tipo</th>
+                                        <th>Origen</th>
+                                        <th>Destino</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tbodyMovimientosRecientes">
+                                    <tr>
+                                        <td colspan="4" class="text-center">Sin movimientos para mostrar.</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-12 col-lg-6">
+                <div class="card border-0 shadow-sm h-100 dashboard-panel">
+                    <div class="card-body">
+                        <h5 class="card-title mb-3">Top productos (unidades)</h5>
+                        <div class="dashboard-chart-wrap">
+                            <canvas id="chartTopProductos"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-12 col-lg-6">
+                <div class="card border-0 shadow-sm h-100 dashboard-panel">
+                    <div class="card-body">
+                        <h5 class="card-title mb-3">Ventas por bodega (monto)</h5>
+                        <div class="dashboard-chart-wrap">
+                            <canvas id="chartVentasBodega"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    var filtersForm = document.getElementById('dashboardFiltersForm');
+    var currencyFormatter = new Intl.NumberFormat('es-CL');
+
+    var kpiTotalSalidas = document.getElementById('kpiTotalSalidas');
+    var kpiTotalUnidades = document.getElementById('kpiTotalUnidades');
+    var kpiTotalMonto = document.getElementById('kpiTotalMonto');
+    var kpiTicketPromedio = document.getElementById('kpiTicketPromedio');
+    var kpiDeltaSalidas = document.getElementById('kpiDeltaSalidas');
+    var kpiDeltaUnidades = document.getElementById('kpiDeltaUnidades');
+    var kpiDeltaMonto = document.getElementById('kpiDeltaMonto');
+    var kpiDeltaTicket = document.getElementById('kpiDeltaTicket');
+    var alertsWrap = document.getElementById('dashboardAlertsWrap');
+    var alertasStockCount = document.getElementById('alertasStockCount');
+    var tbodyAlertasStock = document.getElementById('tbodyAlertasStock');
+    var tbodyMovimientosRecientes = document.getElementById('tbodyMovimientosRecientes');
+    var quickRangeInput = document.getElementById('dashboardQuickRange');
+    var fechaDesdeInput = document.getElementById('dashboardFechaDesde');
+    var fechaHastaInput = document.getElementById('dashboardFechaHasta');
+
+    var ventasDiaChart = new Chart(document.getElementById('chartVentasDia'), {
+        type: 'line',
+        data: {
+            labels: [],
+            datasets: [{
+                label: 'Monto diario',
+                data: [],
+                borderColor: '#0058a3',
+                backgroundColor: 'rgba(0, 88, 163, 0.14)',
+                tension: 0.25,
+                fill: true,
+                pointRadius: 3,
+            }],
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: true },
+            },
+        },
+    });
+
+    var topProductosChart = new Chart(document.getElementById('chartTopProductos'), {
+        type: 'bar',
+        data: {
+            labels: [],
+            datasets: [{
+                label: 'Unidades',
+                data: [],
+                backgroundColor: '#0f9d58',
+            }],
+        },
+        options: {
+            indexAxis: 'y',
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: true },
+            },
+        },
+    });
+
+    var ventasBodegaChart = new Chart(document.getElementById('chartVentasBodega'), {
+        type: 'doughnut',
+        data: {
+            labels: [],
+            datasets: [{
+                label: 'Monto',
+                data: [],
+                backgroundColor: ['#0058a3', '#0f9d58', '#f4a100', '#d93025', '#7e57c2', '#00838f', '#6d4c41', '#3949ab'],
+            }],
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+        },
+    });
+
+    var pedidosEstadoChart = new Chart(document.getElementById('chartPedidosEstado'), {
+        type: 'bar',
+        data: {
+            labels: [],
+            datasets: [{
+                label: 'Pedidos',
+                data: [],
+                backgroundColor: ['#f4a100', '#0058a3', '#0f9d58', '#d93025'],
+            }],
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: true },
+            },
+        },
+    });
+
+    var movimientosTipoChart = new Chart(document.getElementById('chartMovimientosTipo'), {
+        type: 'bar',
+        data: {
+            labels: [],
+            datasets: [{
+                label: 'Unidades',
+                data: [],
+                backgroundColor: '#0f9d58',
+            }],
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: true },
+            },
+        },
+    });
+
+    function applyPayload(payload) {
+        var kpis = payload.kpis || {};
+        var deltas = payload.kpis_delta_pct || {};
+        var charts = payload.charts || {};
+        var alerts = payload.alerts || [];
+        var tables = payload.tables || {};
+
+        kpiTotalSalidas.textContent = kpis.total_salidas || 0;
+        kpiTotalUnidades.textContent = kpis.total_unidades || 0;
+        kpiTotalMonto.textContent = '$ ' + currencyFormatter.format(kpis.total_monto || 0);
+        kpiTicketPromedio.textContent = '$ ' + currencyFormatter.format(kpis.ticket_promedio || 0);
+
+        function formatDelta(value) {
+            var numeric = Number(value || 0);
+            var sign = numeric > 0 ? '+' : '';
+            return sign + numeric.toFixed(2) + '% vs periodo anterior';
+        }
+
+        function colorizeDelta(el, value) {
+            if (!el) {
+                return;
+            }
+            el.textContent = formatDelta(value);
+            el.classList.remove('text-success', 'text-danger', 'text-muted');
+            if (value > 0) {
+                el.classList.add('text-success');
+            } else if (value < 0) {
+                el.classList.add('text-danger');
+            } else {
+                el.classList.add('text-muted');
+            }
+        }
+
+        colorizeDelta(kpiDeltaSalidas, deltas.total_salidas || 0);
+        colorizeDelta(kpiDeltaUnidades, deltas.total_unidades || 0);
+        colorizeDelta(kpiDeltaMonto, deltas.total_monto || 0);
+        colorizeDelta(kpiDeltaTicket, deltas.ticket_promedio || 0);
+
+        if (alertsWrap) {
+            alertsWrap.innerHTML = '';
+            alerts.forEach(function(alert) {
+                var col = document.createElement('div');
+                col.className = 'col-12 col-lg-4';
+                col.innerHTML =
+                    '<div class="card border-0 shadow-sm h-100">' +
+                        '<div class="card-body">' +
+                            '<div class="d-flex justify-content-between align-items-start mb-2">' +
+                                '<h6 class="mb-0">' + (alert.title || '') + '</h6>' +
+                                '<span class="badge text-bg-' + (alert.type || 'secondary') + '">' + (alert.value || 0) + '</span>' +
+                            '</div>' +
+                            '<p class="text-muted small mb-3">' + (alert.description || '') + '</p>' +
+                            '<a class="btn btn-sm btn-outline-primary" href="' + (alert.href || '#') + '">' + (alert.cta || 'Ver') + '</a>' +
+                        '</div>' +
+                    '</div>';
+                alertsWrap.appendChild(col);
+            });
+        }
+
+        var ventasPorDia = charts.ventas_por_dia || { labels: [], values: [] };
+        ventasDiaChart.data.labels = ventasPorDia.labels || [];
+        ventasDiaChart.data.datasets[0].data = ventasPorDia.values || [];
+        ventasDiaChart.update();
+
+        var topProductos = charts.top_productos || { labels: [], values_unidades: [] };
+        topProductosChart.data.labels = topProductos.labels || [];
+        topProductosChart.data.datasets[0].data = topProductos.values_unidades || [];
+        topProductosChart.update();
+
+        var ventasBodega = charts.ventas_por_bodega || { labels: [], values_monto: [] };
+        ventasBodegaChart.data.labels = ventasBodega.labels || [];
+        ventasBodegaChart.data.datasets[0].data = ventasBodega.values_monto || [];
+        ventasBodegaChart.update();
+
+        var pedidosEstado = charts.pedidos_por_estado || { labels: [], values: [] };
+        pedidosEstadoChart.data.labels = pedidosEstado.labels || [];
+        pedidosEstadoChart.data.datasets[0].data = pedidosEstado.values || [];
+        pedidosEstadoChart.update();
+
+        var movimientosTipo = charts.movimientos_por_tipo || { labels: [], values: [] };
+        movimientosTipoChart.data.labels = movimientosTipo.labels || [];
+        movimientosTipoChart.data.datasets[0].data = movimientosTipo.values || [];
+        movimientosTipoChart.update();
+
+        if (tbodyAlertasStock && alertasStockCount) {
+            var stockRows = tables.alertas_stock || [];
+            alertasStockCount.textContent = String(stockRows.length);
+            tbodyAlertasStock.innerHTML = '';
+
+            if (!stockRows.length) {
+                tbodyAlertasStock.innerHTML = '<tr><td colspan="4" class="text-center">No hay alertas de stock para este periodo/filtro.</td></tr>';
+            } else {
+                stockRows.forEach(function(row) {
+                    var tr = document.createElement('tr');
+                    tr.innerHTML =
+                        '<td>' + (row.producto || '') + '</td>' +
+                        '<td>' + (row.bodega || '') + '</td>' +
+                        '<td>' + (row.cantidad ?? 0) + '</td>' +
+                        '<td>' + (row.estado || '') + '</td>';
+                    tbodyAlertasStock.appendChild(tr);
+                });
+            }
+        }
+
+        if (tbodyMovimientosRecientes) {
+            var movimientos = tables.movimientos_recientes || [];
+            tbodyMovimientosRecientes.innerHTML = '';
+
+            if (!movimientos.length) {
+                tbodyMovimientosRecientes.innerHTML = '<tr><td colspan="4" class="text-center">Sin movimientos para mostrar.</td></tr>';
+            } else {
+                movimientos.forEach(function(row) {
+                    var tr = document.createElement('tr');
+                    tr.innerHTML =
+                        '<td>' + (row.fecha || '') + '</td>' +
+                        '<td>' + (row.tipo || '') + '</td>' +
+                        '<td>' + (row.origen || '') + '</td>' +
+                        '<td>' + (row.destino || '') + '</td>';
+                    tbodyMovimientosRecientes.appendChild(tr);
+                });
+            }
+        }
+    }
+
+    function fetchDashboardData() {
+        var params = new URLSearchParams(new FormData(filtersForm));
+        var url = "{% url 'admin_dashboard_metrics' %}?" + params.toString();
+        return fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+            .then(function (response) {
+                if (!response.ok) {
+                    throw new Error('No se pudieron cargar metricas del dashboard.');
+                }
+                return response.json();
+            })
+            .then(applyPayload)
+            .catch(function () {
+                kpiTotalSalidas.textContent = '0';
+                kpiTotalUnidades.textContent = '0';
+                kpiTotalMonto.textContent = '$ 0';
+                kpiTicketPromedio.textContent = '$ 0';
+                if (alertsWrap) {
+                    alertsWrap.innerHTML = '';
+                }
+                ventasDiaChart.data.labels = [];
+                ventasDiaChart.data.datasets[0].data = [];
+                ventasDiaChart.update();
+                topProductosChart.data.labels = [];
+                topProductosChart.data.datasets[0].data = [];
+                topProductosChart.update();
+                ventasBodegaChart.data.labels = [];
+                ventasBodegaChart.data.datasets[0].data = [];
+                ventasBodegaChart.update();
+                pedidosEstadoChart.data.labels = [];
+                pedidosEstadoChart.data.datasets[0].data = [];
+                pedidosEstadoChart.update();
+                movimientosTipoChart.data.labels = [];
+                movimientosTipoChart.data.datasets[0].data = [];
+                movimientosTipoChart.update();
+                if (tbodyAlertasStock) {
+                    tbodyAlertasStock.innerHTML = '<tr><td colspan="4" class="text-center">No hay alertas de stock para este periodo/filtro.</td></tr>';
+                }
+                if (alertasStockCount) {
+                    alertasStockCount.textContent = '0';
+                }
+                if (tbodyMovimientosRecientes) {
+                    tbodyMovimientosRecientes.innerHTML = '<tr><td colspan="4" class="text-center">Sin movimientos para mostrar.</td></tr>';
+                }
+            });
+    }
+
+    filtersForm.addEventListener('submit', function (event) {
+        event.preventDefault();
+        fetchDashboardData();
+    });
+
+    function isoDate(dateObj) {
+        return dateObj.toISOString().slice(0, 10);
+    }
+
+    function applyQuickRange(range) {
+        var today = new Date();
+        var start = new Date(today);
+        var end = new Date(today);
+
+        if (range === 'today') {
+            start = new Date(today);
+        } else if (range === '7d') {
+            start.setDate(today.getDate() - 6);
+        } else if (range === 'month') {
+            start = new Date(today.getFullYear(), today.getMonth(), 1);
+        } else if (range === 'quarter') {
+            var quarterStartMonth = Math.floor(today.getMonth() / 3) * 3;
+            start = new Date(today.getFullYear(), quarterStartMonth, 1);
+        }
+
+        fechaDesdeInput.value = isoDate(start);
+        fechaHastaInput.value = isoDate(end);
+        if (quickRangeInput) {
+            quickRangeInput.value = range;
+        }
+        fetchDashboardData();
+    }
+
+    Array.from(document.querySelectorAll('.js-dashboard-range')).forEach(function(button) {
+        button.addEventListener('click', function() {
+            applyQuickRange(button.dataset.range || '');
+        });
+    });
+
+    fetchDashboardData();
+});
+</script>
+{% endblock %}

@@ -1,0 +1,43 @@
+<!-- Modal reutilizable para eliminar trabajador -->
+<div class="modal fade" id="modalEliminarTrabajador{{ trabajador.id }}" tabindex="-1" aria-labelledby="modalEliminarTrabajadorLabel{{ trabajador.id }}" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="modalEliminarTrabajadorLabel{{ trabajador.id }}">Eliminar Trabajador</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <p>¿Está seguro que desea eliminar al trabajador <strong>{{ trabajador.nombre }}</strong>?</p>
+        {% if trabajador.impact.total > 0 %}
+          <div class="alert alert-warning" role="alert">
+            Este trabajador tiene datos asociados. Se solicitará confirmación adicional.
+          </div>
+          <ul class="mb-3">
+            <li>Entradas: {{ trabajador.impact.entradas_count }}</li>
+            <li>Salidas: {{ trabajador.impact.salidas_count }}</li>
+            <li>Pedidos: {{ trabajador.impact.pedidos_count }}</li>
+          </ul>
+        {% endif %}
+        <form
+          method="post"
+          action="{% url 'admin_eliminar_trabajador' trabajador.id %}"
+          class="form-eliminar-trabajador"
+          data-source-modal-id="modalEliminarTrabajador{{ trabajador.id }}"
+          data-trabajador-nombre="{{ trabajador.nombre }}"
+          data-impact-total="{{ trabajador.impact.total }}"
+          data-impact-entradas="{{ trabajador.impact.entradas_count }}"
+          data-impact-salidas="{{ trabajador.impact.salidas_count }}"
+          data-impact-pedidos="{{ trabajador.impact.pedidos_count }}"
+        >
+          {% csrf_token %}
+          {% if trabajador.impact.total > 0 %}
+            <button type="submit" class="btn btn-danger">Continuar</button>
+          {% else %}
+            <button type="submit" class="btn btn-danger">Eliminar</button>
+          {% endif %}
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>

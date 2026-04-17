@@ -1,0 +1,50 @@
+<!-- Modal para transferir stock entre bodegas -->
+<div class="modal fade" id="modalTransferirProducto" tabindex="-1" aria-labelledby="modalTransferirProductoLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="modalTransferirProductoLabel">Transferir Producto</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <form method="post" id="formTransferirProducto">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="transfer_stock">
+        <div class="modal-body">
+          <div class="mb-3">
+            <label for="transferProducto" class="form-label">Producto</label>
+            <select class="form-select" name="producto_id" id="transferProducto" required>
+              <option value="">Seleccione un producto</option>
+              {% for producto in productos %}
+                <option value="{{ producto.id }}">{{ producto.sku }} - {{ producto.nombre }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="mb-3">
+            <label for="transferBodegaOrigen" class="form-label">Bodega Origen</label>
+            <select class="form-select" name="bodega_origen_id" id="transferBodegaOrigen" required>
+              <option value="">Seleccione bodega origen</option>
+            </select>
+            <div id="transferStockDisponible" class="form-text text-muted">Selecciona un producto para ver bodegas con stock disponible.</div>
+          </div>
+          <div class="mb-3">
+            <label for="transferBodegaDestino" class="form-label">Bodega Destino</label>
+            <select class="form-select" name="bodega_destino_id" id="transferBodegaDestino" required>
+              <option value="">Seleccione bodega destino</option>
+              {% for bodega in bodegas %}
+                <option value="{{ bodega.id }}">{{ bodega.nombre }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="mb-3">
+            <label for="transferCantidad" class="form-label">Cantidad</label>
+            <input type="number" class="form-control" name="cantidad_transferir" id="transferCantidad" min="1" required>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Transferir</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>

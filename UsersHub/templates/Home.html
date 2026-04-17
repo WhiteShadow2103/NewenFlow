@@ -1,0 +1,105 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %} Home {% endblock %}
+
+{% block content %}
+<section class="admin-home-wrap py-4">
+    <div class="container-fluid">
+        <div class="admin-home-hero mb-4">
+            <div>
+                <p class="admin-home-overline mb-2">Centro operativo</p>
+                <h1 class="mb-2">Panel de trabajo UsersHub</h1>
+                <p class="mb-0">Gestiona tu operacion diaria en ventas, pedidos y bodega desde accesos directos segun tu rol.</p>
+            </div>
+            <div class="dashboard-range-chip mt-3 mt-md-0">
+                <span>Rol activo</span>
+                <strong>{% if user_role_name %}{{ user_role_name }}{% else %}Sin rol operativo{% endif %}</strong>
+            </div>
+        </div>
+
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-body d-flex flex-wrap gap-2 justify-content-between align-items-center">
+                <div>
+                    <h5 class="mb-1">Accesos rapidos</h5>
+                    <p class="text-muted mb-0">Ingresa a los modulos disponibles para tu perfil operativo.</p>
+                </div>
+                <div class="d-flex gap-2 flex-wrap">
+                    {% if can_view_dashboard %}
+                    <a href="{% url 'user_dashboard' %}" class="btn btn-primary btn-sm">Dashboard</a>
+                    {% endif %}
+                    {% if can_view_bodegas %}
+                    <a href="{% url 'user_bodegas' %}" class="btn btn-success btn-sm">Bodegas</a>
+                    {% endif %}
+                    {% if can_view_sala_ventas %}
+                    <a href="{% url 'user_sala_ventas' %}" class="btn btn-warning btn-sm">Sala de Ventas</a>
+                    {% endif %}
+                    {% if can_view_pedidos %}
+                    <a href="{% url 'user_pedidos' %}" class="btn btn-info btn-sm text-white">Pedidos</a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-4">
+            {% if can_view_dashboard %}
+            <div class="col-12 col-md-6 col-xl-4">
+                <article class="admin-home-card admin-home-card-dashboard h-100">
+                    <h5 class="mb-2">Dashboard</h5>
+                    <p class="mb-3">Consulta indicadores operativos y alertas para tomar decisiones rapidas en tu jornada.</p>
+                    <a href="{% url 'user_dashboard' %}" class="btn btn-sm btn-primary">Abrir modulo</a>
+                </article>
+            </div>
+            {% endif %}
+
+            {% if can_view_bodegas %}
+            <div class="col-12 col-md-6 col-xl-4">
+                <article class="admin-home-card admin-home-card-bodegas h-100">
+                    <h5 class="mb-2">Bodegas</h5>
+                    <p class="mb-3">Visualiza stock, registra ingresos y transfiere productos entre bodegas con trazabilidad.</p>
+                    <a href="{% url 'user_bodegas' %}" class="btn btn-sm btn-primary">Abrir modulo</a>
+                </article>
+            </div>
+            {% endif %}
+
+            {% if can_view_sala_ventas %}
+            <div class="col-12 col-md-6 col-xl-4">
+                <article class="admin-home-card admin-home-card-ventas h-100">
+                    <h5 class="mb-2">Sala de ventas</h5>
+                    <p class="mb-3">Registra ventas y crea pedidos operativos pendientes con control inmediato de stock.</p>
+                    <a href="{% url 'user_sala_ventas' %}" class="btn btn-sm btn-primary">Abrir modulo</a>
+                </article>
+            </div>
+            {% endif %}
+
+            {% if can_view_pedidos %}
+            <div class="col-12 col-md-6 col-xl-6">
+                <article class="admin-home-card admin-home-card-clientes h-100">
+                    <h5 class="mb-2">Pedidos</h5>
+                    <p class="mb-3">Monitorea estados, filtra pedidos y ejecuta transiciones operativas autorizadas.</p>
+                    <a href="{% url 'user_pedidos' %}" class="btn btn-sm btn-primary">Abrir modulo</a>
+                </article>
+            </div>
+            {% endif %}
+
+            <div class="col-12 col-md-6 col-xl-6">
+                <article class="admin-home-card admin-home-card-trabajadores h-100">
+                    <h5 class="mb-2">Estado de sesion</h5>
+                    {% if dev_bypass_mode %}
+                    <p class="mb-3">Modo bypass de desarrollo activo. Verifica con cuidado las operaciones antes de cerrar pruebas.</p>
+                    {% else %}
+                    <p class="mb-3">Sesion operativa activa. Usa el menu superior para navegar rapidamente entre modulos habilitados.</p>
+                    {% endif %}
+                    <a href="{% url 'user_home' %}" class="btn btn-sm btn-primary">Refrescar panel</a>
+                </article>
+            </div>
+        </div>
+
+        {% if not can_view_dashboard and not can_view_bodegas and not can_view_sala_ventas and not can_view_pedidos %}
+        <div class="alert alert-warning mt-4 mb-0" role="alert">
+            Tu usuario aun no tiene modulos operativos habilitados. Solicita asignacion de rol para continuar.
+        </div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

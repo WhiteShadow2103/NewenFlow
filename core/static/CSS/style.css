@@ -1,0 +1,437 @@
+/* Navbar */
+.logo {
+    width: 40px;
+    height: 40px;
+    border-radius: 20%;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+}
+
+.mi-nav {
+    background-color: #004080 !important;
+}
+
+.text-white {
+    color: white !important;
+}
+
+/* Main */
+.divCenter {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    height: 30%;
+}
+
+.logonf {
+    width: 400px;
+    height: 400px;
+}
+
+/* Footer */
+html,
+body {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+main {
+    flex: 1 0 auto;
+
+}
+
+/* Shared app shell */
+.app-shell {
+    max-width: 1320px;
+    margin: 0 auto;
+}
+
+.app-navbar {
+    background: linear-gradient(120deg, #083665 0%, #0c4c84 60%, #1069aa 100%) !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.app-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-weight: 700;
+    color: #f6fbff !important;
+    letter-spacing: 0.25px;
+}
+
+.app-brand span {
+    font-size: 1.02rem;
+}
+
+.app-nav-links .nav-link {
+    color: #d9ebff !important;
+    font-weight: 500;
+    padding: 0.5rem 0.85rem !important;
+    border-radius: 8px;
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.app-nav-links .nav-link:hover {
+    color: #ffffff !important;
+    background-color: rgba(255, 255, 255, 0.14);
+}
+
+.app-nav-links .nav-link.active {
+    color: #ffffff !important;
+    background-color: rgba(255, 255, 255, 0.2);
+}
+
+.app-navbar-toggler {
+    border-color: rgba(255, 255, 255, 0.35);
+}
+
+.app-navbar .navbar-toggler-icon {
+    filter: invert(1) brightness(180%);
+}
+
+.app-footer {
+    background: linear-gradient(140deg, #0b365f 0%, #0d4f81 60%, #1563a1 100%);
+    color: #deedff;
+    padding: 1.2rem 0 0.6rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.app-footer-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.2rem;
+}
+
+.app-footer-title {
+    margin-bottom: 0.45rem;
+    font-weight: 700;
+    color: #ffffff;
+}
+
+.app-footer-text {
+    color: #d3e6fd;
+    font-size: 0.92rem;
+}
+
+.app-footer-links {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+}
+
+.app-footer-links a {
+    color: #d7e9ff;
+    text-decoration: none;
+    width: fit-content;
+}
+
+.app-footer-links a:hover {
+    color: #ffffff;
+    text-decoration: underline;
+}
+
+.app-footer-bottom {
+    margin-top: 1rem;
+    padding-top: 0.65rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+    text-align: center;
+    color: #c6ddf7;
+    font-size: 0.86rem;
+}
+
+/* Shared AdminHub module aesthetics */
+.admin-module-wrap {
+    background: linear-gradient(180deg, #f5f8fe 0%, #ffffff 70%);
+}
+
+.admin-module-hero {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    padding: 1.15rem 1.3rem;
+    border-radius: 16px;
+    background: linear-gradient(130deg, #0b3b6f 0%, #145b9b 55%, #1e88d6 100%);
+    color: #f3f8ff;
+}
+
+.admin-module-hero h1 {
+    font-size: 1.6rem;
+    font-weight: 700;
+}
+
+.admin-module-hero p {
+    color: #dbe9ff;
+}
+
+.admin-module-overline {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 1.4px;
+    opacity: 0.9;
+}
+
+.admin-module-actions {
+    display: flex;
+    gap: 0.55rem;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+}
+
+.admin-module-filter-card,
+.admin-module-table-card,
+.admin-module-panel {
+    border-radius: 14px;
+}
+
+.kpi-card {
+    border-radius: 14px;
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.kpi-card:hover {
+    transform: translateY(-2px);
+}
+
+.kpi-card-sales {
+    border-left: 5px solid #0d6efd;
+}
+
+.kpi-card-units {
+    border-left: 5px solid #198754;
+}
+
+.kpi-card-revenue {
+    border-left: 5px solid #fd7e14;
+}
+
+.kpi-card-ticket {
+    border-left: 5px solid #6f42c1;
+}
+
+/* Home page */
+.admin-home-wrap {
+    background: linear-gradient(180deg, #f5f8fe 0%, #ffffff 65%);
+}
+
+.admin-home-hero {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    padding: 1.4rem 1.5rem;
+    border-radius: 18px;
+    background: linear-gradient(130deg, #0b3b6f 0%, #145b9b 55%, #1e88d6 100%);
+    color: #f3f8ff;
+    box-shadow: 0 15px 35px rgba(10, 52, 97, 0.22);
+}
+
+.admin-home-hero h1 {
+    font-size: 1.65rem;
+    font-weight: 700;
+    letter-spacing: 0.2px;
+}
+
+.admin-home-overline {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    opacity: 0.9;
+}
+
+.admin-home-main-btn {
+    min-width: 160px;
+    font-weight: 600;
+}
+
+.admin-home-card {
+    padding: 1.1rem 1.15rem;
+    border-radius: 14px;
+    border: 1px solid #dde7f5;
+    background: #ffffff;
+    box-shadow: 0 10px 22px rgba(12, 34, 58, 0.08);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.admin-home-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 14px 24px rgba(12, 34, 58, 0.12);
+}
+
+.admin-home-card h5 {
+    font-weight: 700;
+    color: #1c2f45;
+}
+
+.admin-home-card p {
+    color: #526274;
+}
+
+.admin-home-card .btn-primary {
+    background-color: #0b5ed7;
+    border-color: #0b5ed7;
+    font-weight: 600;
+}
+
+.admin-home-card-dashboard {
+    border-top: 4px solid #0b5ed7;
+}
+
+.admin-home-card-bodegas {
+    border-top: 4px solid #198754;
+}
+
+.admin-home-card-ventas {
+    border-top: 4px solid #fd7e14;
+}
+
+.admin-home-card-clientes {
+    border-top: 4px solid #0aa2c0;
+}
+
+.admin-home-card-trabajadores {
+    border-top: 4px solid #6f42c1;
+}
+
+/* Dashboard */
+.dashboard-page {
+    background: linear-gradient(180deg, #f4f8ff 0%, #f7fafc 60%, #ffffff 100%);
+    border-radius: 18px;
+}
+
+.dashboard-hero {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    padding: 1.2rem 1.4rem;
+    border-radius: 16px;
+    background: linear-gradient(135deg, #00356d 0%, #0058a3 60%, #0c7bdc 100%);
+    color: #ffffff;
+    box-shadow: 0 14px 30px rgba(5, 41, 82, 0.25);
+}
+
+.dashboard-hero h2 {
+    font-weight: 700;
+    letter-spacing: 0.2px;
+}
+
+.dashboard-hero .text-muted {
+    color: #dbe9ff !important;
+}
+
+.dashboard-eyebrow {
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    opacity: 0.9;
+}
+
+.dashboard-range-chip {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    min-width: 240px;
+    padding: 0.7rem 1rem;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.18);
+    backdrop-filter: blur(2px);
+    font-size: 0.9rem;
+}
+
+.dashboard-range-chip span {
+    opacity: 0.85;
+    font-size: 0.82rem;
+}
+
+.dashboard-filter-card {
+    border-radius: 14px;
+}
+
+.dashboard-btn-primary {
+    font-weight: 600;
+}
+
+.kpi-label {
+    color: #5b6777;
+    font-size: 0.92rem;
+    font-weight: 600;
+}
+
+.kpi-card h3 {
+    font-weight: 700;
+    color: #1f2d3d;
+}
+
+.dashboard-panel {
+    border-radius: 16px;
+}
+
+.dashboard-chart-wrap {
+    position: relative;
+    height: 320px;
+}
+
+.dashboard-chart-wrap-lg {
+    height: 360px;
+}
+
+.phone-col {
+    white-space: nowrap;
+    min-width: 155px;
+    font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 900px) {
+    .admin-module-hero {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .admin-module-actions {
+        width: 100%;
+        justify-content: flex-start;
+    }
+}
+
+@media (max-width: 768px) {
+    .app-brand span {
+        font-size: 0.94rem;
+    }
+
+    .app-footer-grid {
+        grid-template-columns: 1fr;
+        gap: 0.85rem;
+    }
+
+    .admin-home-hero {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .admin-home-main-btn {
+        width: 100%;
+    }
+
+    .dashboard-hero {
+        padding: 1rem;
+    }
+
+    .dashboard-range-chip {
+        width: 100%;
+        min-width: 0;
+    }
+
+    .dashboard-chart-wrap,
+    .dashboard-chart-wrap-lg {
+        height: 280px;
+    }
+}

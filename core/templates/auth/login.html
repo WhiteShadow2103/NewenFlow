@@ -1,0 +1,129 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Iniciar sesion | NewenFlow</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
+    <style>
+        :root {
+            --nf-bg-1: #f4efe8;
+            --nf-bg-2: #dbe9f4;
+            --nf-card: #fffdf9;
+            --nf-accent: #0f5b6e;
+            --nf-accent-2: #d86f2d;
+            --nf-text: #1f2a33;
+        }
+        body {
+            min-height: 100vh;
+            margin: 0;
+            color: var(--nf-text);
+            background:
+                radial-gradient(circle at 15% 20%, rgba(216, 111, 45, 0.18), transparent 45%),
+                radial-gradient(circle at 85% 80%, rgba(15, 91, 110, 0.20), transparent 50%),
+                linear-gradient(120deg, var(--nf-bg-1), var(--nf-bg-2));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+        }
+        .login-card {
+            width: min(100%, 430px);
+            border: 0;
+            border-radius: 1rem;
+            background: var(--nf-card);
+            box-shadow: 0 14px 40px rgba(18, 37, 48, 0.18);
+            animation: float-in 500ms ease-out;
+        }
+        .login-brand {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            color: var(--nf-accent);
+        }
+        .login-brand img {
+            width: 32px;
+            height: 32px;
+        }
+        .btn-login {
+            background: linear-gradient(130deg, var(--nf-accent), #0d4857);
+            border: 0;
+        }
+        .btn-login:hover {
+            background: linear-gradient(130deg, #0d4857, var(--nf-accent));
+        }
+        .login-hint {
+            font-size: 0.9rem;
+            color: #4d5b66;
+        }
+        @keyframes float-in {
+            from {
+                opacity: 0;
+                transform: translateY(12px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="card login-card">
+        <div class="card-body p-4 p-md-5">
+            <div class="login-brand mb-3">
+                <img src="{% static 'img/icon.png' %}" alt="NewenFlow">
+                <span>NewenFlow</span>
+            </div>
+            <h1 class="h4 mb-1">Iniciar sesion</h1>
+            <p class="login-hint mb-4">Ingresa con tu cuenta para acceder al panel correspondiente.</p>
+
+            {% if messages %}
+            <div class="mb-3">
+                {% for message in messages %}
+                <div class="alert alert-{{ message.tags }} mb-2" role="alert">{{ message }}</div>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            {% if form.non_field_errors %}
+            <div class="alert alert-danger" role="alert">
+                {% for error in form.non_field_errors %}
+                <div>{{ error }}</div>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            <form method="post" novalidate>
+                {% csrf_token %}
+                {% if next %}
+                <input type="hidden" name="next" value="{{ next }}">
+                {% endif %}
+
+                <div class="mb-3">
+                    <label for="id_username" class="form-label">Usuario, correo o RUN</label>
+                    <input type="text" name="username" id="id_username" class="form-control{% if form.username.errors %} is-invalid{% endif %}" value="{{ form.username.value|default:'' }}" placeholder="Ej: usuario, correo@dominio.com o 12.345.678-5" required autofocus>
+                        <div class="form-text">Acepta RUN con o sin puntos ni guion.</div>
+                    {% for error in form.username.errors %}
+                    <div class="invalid-feedback">{{ error }}</div>
+                    {% endfor %}
+                </div>
+
+                <div class="mb-4">
+                    <label for="id_password" class="form-label">Contraseña</label>
+                    <input type="password" name="password" id="id_password" class="form-control{% if form.password.errors %} is-invalid{% endif %}" required>
+                    {% for error in form.password.errors %}
+                    <div class="invalid-feedback">{{ error }}</div>
+                    {% endfor %}
+                </div>
+
+                <button type="submit" class="btn btn-login btn-primary w-100">Entrar</button>
+            </form>
+        </div>
+    </div>
+</body>
+</html>
